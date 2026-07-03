@@ -1,0 +1,41 @@
+# ── Documentation (private) ──────────────────────────────────────────────────
+backend_architecture.md
+
+# ── Python ───────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Virtual environments
+server/env/
+venv/
+.venv/
+
+# ── Environment / Secrets ─────────────────────────────────────────────────────
+.env
+*.env.local
+
+# ── Flask / Alembic ───────────────────────────────────────────────────────────
+instance/
+
+# ── Node / Frontend ───────────────────────────────────────────────────────────
+node_modules/
+client/dist/
+client/.env
+client/.env.local
+
+# ── OS & Editor ───────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# ── Pytest ────────────────────────────────────────────────────────────────────
+.pytest_cache/
+htmlcov/
+.coverage

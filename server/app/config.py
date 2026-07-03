@@ -1,0 +1,75 @@
+import os
+from datetime import timedelta
+from dotenv import load_dotenv
+
+# Load environment variables
+load_dotenv()
+
+class Config:
+    """Base Configuration Class containing settings shared across environments."""
+    # General app settings
+    SECRET_KEY = os.environ.get("SECRET_KEY", "super-secret-key-change-in-production")
+    
+    # Database configuration
+    SQLALCHEMY_DATABASE_URI = os.environ.get("DATABASE_URL")
+    SQLALCHEMY_TRACK_MODIFICATIONS = False
+    
+    # CORS Configuration
+    CORS_ORIGINS = os.environ.get("CORS_ORIGINS", "*").split(",")
+    
+    # JWT Configuration
+    JWT_SECRET_KEY = os.environ.get("JWT_SECRET_KEY")
+    JWT_ACCESS_TOKEN_EXPIRES = timedelta(seconds=int(os.environ.get("JWT_ACCESS_TOKEN_EXPIRES", 28800)))
+    
+    # Gemini API Configuration
+    GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
+    GEMINI_EMBEDDING_MODEL = os.environ.get("GEMINI_EMBEDDING_MODEL", "models/text-embedding-004")
+    GEMINI_GENERATION_MODEL = os.environ.get("GEMINI_GENERATION_MODEL", "gemini-1.5-pro")
+    
+    # SMTP Configuration
+    SMTP_HOST = os.environ.get("SMTP_HOST", "smtp.gmail.com")
+    SMTP_PORT = int(os.environ.get("SMTP_PORT", 587))
+    SMTP_USER = os.environ.get("SMTP_USER")
+    SMTP_PASSWORD = os.environ.get("SMTP_PASSWORD")
+    
+    # RAG Settings
+    RAG_SIMILARITY_THRESHOLD = float(os.environ.get("RAG_SIMILARITY_THRESHOLD", 0.72))
+    RAG_TOP_K = int(os.environ.get("RAG_TOP_K", 8))
+    
+    # User Session Settings
+    MAX_CONCURRENT_SESSIONS = int(os.environ.get("MAX_CONCURRENT_SESSIONS", 3))
+
+class DevelopmentConfig(Config):
+    """Development configuration subclass."""
+    DEBUG = True
+    FLASK_ENV = "development"
+
+class TestingConfig(Config):
+    """Testing configuration subclass."""
+    TESTING = True
+    DEBUG = True
+    # Use SQLite for testing if no test database is provided
+    SQLALCHEMY_DATABASE_URI = os.environ.get("TEST_DATABASE_URL", "sqlite:///:memory:")
+    JWT_SECRET_KEY = "testing-secret-key"
+    RAG_SIMILARITY_THRESHOLD = 0.5
+    RAG_TOP_K = 3
+
+class ProductionConfig(Config):
+    """Production configuration subclass."""
+    DEBUG = False
+    TESTING = False
+    FLASK_ENV = "production"
+    
+    # Production safeguards
+    @classmethod
+    def init_app(cls, app):
+        # Enforce environment checks or configurations here
+        pass
+
+# Mapping of environment names to config classes
+config_by_name = {
+    "development": DevelopmentConfig,
+    "testing": TestingConfig,
+    "production": ProductionConfig,
+    "default": DevelopmentConfig
+}
