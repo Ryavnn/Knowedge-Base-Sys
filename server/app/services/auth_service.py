@@ -158,6 +158,81 @@ class AuthService:
             raise e
 
     @staticmethod
+    def create_editor(full_name: str, email: str, password: str) -> dict:
+        """
+        Create a new user account with the EDITOR role.
+        Only callable by an admin.
+        """
+        if not email:
+            raise ValidationError("Email is required.")
+
+        email_pattern = r"^[^\@\s]+@[^\@\s]+\.[^\@\s]+$"
+        if not re.match(email_pattern, email):
+            raise ValidationError("Invalid email address format.")
+
+        if not password or len(password) < 8:
+            raise ValidationError("Password must be at least 8 characters long.")
+
+        if not full_name or not full_name.strip():
+            raise ValidationError("Full name is required.")
+
+        existing_user = User.query.filter_by(email=email).first()
+        if existing_user:
+            raise ValidationError("Email address is already registered.")
+
+        try:
+            user = User(
+                email=email,
+                full_name=full_name.strip(),
+                role=UserRole.EDITOR,
+                is_active=True
+            )
+            user.set_password(password)
+            db.session.add(user)
+            db.session.commit()
+            logging.info(f"Editor account created for email: {email}")
+            return user.to_dict()
+        except Exception as e:
+            db.session.rollback()
+            logging.error(f"Error creating editor account: {e}")
+            raise e
+
+    @staticmethod
+    def list_users() -> list:
+        """
+        Return all users ordered by creation date (newest first).
+        """
+        users = User.query.order_by(User.created_at.desc()).all()
+        return [u.to_dict() for u in users]
+
+    @staticmethod
+    def toggle_user_active(user_id: str) -> dict:
+        """
+        Toggle the is_active flag for a user.
+        Returns the updated user dict.
+        """
+        import uuid as _uuid
+        try:
+            uuid_user_id = _uuid.UUID(user_id) if isinstance(user_id, str) else user_id
+        except (ValueError, TypeError):
+            raise ValidationError("Invalid user ID format.")
+
+        user = User.query.filter_by(id=uuid_user_id).first()
+        if not user:
+            raise NotFoundError("User not found.")
+
+        try:
+            user.is_active = not user.is_active
+            db.session.commit()
+            status = "activated" if user.is_active else "deactivated"
+            logging.info(f"User {user.email} {status}.")
+            return user.to_dict()
+        except Exception as e:
+            db.session.rollback()
+            logging.error(f"Error toggling user active status: {e}")
+            raise e
+
+    @staticmethod
     def get_current_user(user_id: str) -> dict:
         """
         Retrieve details of the currently logged-in user.

@@ -5,5 +5,5 @@ from app.services.chat_service import ChatService
 from app.services.email_service import EmailService
 from app.services.bootstrap_service import initialize_system
 from app.services.auth_service import AuthService
-
-
+from app.services.article_service import ArticleService
+from app.services.media_service import MediaService

@@ -39,6 +39,14 @@ class Config:
     # User Session Settings
     MAX_CONCURRENT_SESSIONS = int(os.environ.get("MAX_CONCURRENT_SESSIONS", 3))
 
+    # Media / File Upload Settings
+    UPLOAD_FOLDER = os.environ.get(
+        "UPLOAD_FOLDER",
+        os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "uploads")
+    )
+    # Flask hard-limit on request body size (25 MB to give some headroom above the 20 MB app limit)
+    MAX_CONTENT_LENGTH = 25 * 1024 * 1024
+
 class DevelopmentConfig(Config):
     """Development configuration subclass."""
     DEBUG = True
@@ -53,6 +61,8 @@ class TestingConfig(Config):
     JWT_SECRET_KEY = "testing-secret-key"
     RAG_SIMILARITY_THRESHOLD = 0.5
     RAG_TOP_K = 3
+    # Isolate uploaded files to a temp directory during test runs
+    UPLOAD_FOLDER = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "test_uploads")
 
 class ProductionConfig(Config):
     """Production configuration subclass."""

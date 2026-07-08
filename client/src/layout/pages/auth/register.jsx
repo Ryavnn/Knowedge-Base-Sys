@@ -1,6 +1,6 @@
 import { useForm } from "react-hook-form";
 import { Link,useNavigate } from "react-router-dom";
-import { useAuth } from "../../hooks/authContext";
+import { useAuth } from "../../../hooks/authContext";
 
 const Register = () => {
   const navigate = useNavigate()

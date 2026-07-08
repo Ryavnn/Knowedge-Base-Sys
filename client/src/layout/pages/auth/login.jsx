@@ -1,6 +1,6 @@
 import {useForm} from "react-hook-form"
 import { Link, useNavigate } from "react-router-dom";
-import { useAuth } from "../../hooks/authContext";
+import { useAuth } from "../../../hooks/authContext";
 
 const Login = () => {
   const {login} = useAuth()
@@ -19,11 +19,11 @@ const Login = () => {
       console.log(response)
       const role = response.user.role
       if (role == "admin"){
-        navigate("/viewer-dash")
+        navigate("/admin-dash")
       }if(role == "editor"){
-        navigate("/viewer-dash")
+        navigate("/editor-dash")
       }else{
-        navigate("/viewer-dash")
+        navigate("/viewer-page")
       }
 
       
