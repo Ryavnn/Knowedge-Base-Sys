@@ -18,7 +18,7 @@ const Register = () => {
         const {confirmPassword, ...payload} = data
         try{
           await registerUser(payload)
-          navigate("/login")
+          navigate("/")
         } catch (error) {
       setError("email", {
         type: "server",
@@ -107,7 +107,7 @@ const Register = () => {
           >Sign up
           </button>
         </form>
-        <Link to="/login" className="underline text-blue-800">
+        <Link to="/" className="underline text-blue-800">
           Already have an account, login
         </Link>
       </div>

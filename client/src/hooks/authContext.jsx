@@ -1,11 +1,40 @@
-import {  createContext, useContext, useState } from "react";
-import { removeToken, saveToken } from "../utils/auth";
+import {  createContext, useContext, useState, useEffect } from "react";
+import { removeToken, saveToken, getToken } from "../utils/auth";
 import {registerUser, loginUser, logoutUser} from "../services/authServices"
 
 const AuthContext = createContext();
 
+const base_url = "http://127.0.0.1:5000"
+
 export const AuthProvider = ({children}) =>{
     const [user, setUser] = useState(null)
+    const [loading, setLoading] = useState(true)
+
+    useEffect(() => {
+        const restoreSession = async () => {
+            const token = getToken()
+            if (!token) {
+                setLoading(false)
+                return
+            }
+            try {
+                const response = await fetch(`${base_url}/api/v1/auth/me`, {
+                    headers: { "Authorization": `Bearer ${token}` }
+                })
+                if (response.ok) {
+                    const data = await response.json()
+                    setUser(data.user ?? data)
+                } else {
+                    removeToken()
+                }
+            } catch {
+                removeToken()
+            } finally {
+                setLoading(false)
+            }
+        }
+        restoreSession()
+    }, [])
 
     const register = async (userData) =>{
         return await registerUser(userData);
@@ -24,9 +53,12 @@ export const AuthProvider = ({children}) =>{
         setUser(null);
     }
 
+    if (loading) return null
+
     return(
         <AuthContext.Provider value={{
             user,
+            loading,
             register,
             login,
             logout

@@ -5,7 +5,7 @@ const RoleBasedRoute = ({ allowedRole, children }) => {
   const { user } = useAuth();
 
   if (!user) {
-    return <Navigate to="/login" />;
+    return <Navigate to="/" />;
   }
 
   if (user.role !== allowedRole) {

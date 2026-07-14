@@ -1,24 +1,19 @@
-import { useNavigate } from "react-router-dom"
-import { useAuth } from "../../hooks/authContext"
+
+
+import { Input } from "@/components/ui/input"
+
 
 const Navbar = () => {
-  const { logout } = useAuth()
-  const navigate = useNavigate()
-  const handleLogout = async () => {
-    try {
-      await logout()
-      navigate("/login")
-    }
-    catch (error) {
-      console.error("Logout failed:", error);
-    }
 
-  }
   return (
-    <div>
-      <button className="bg-blue-500 h-15 w-72" onClick={handleLogout}>Log out</button>
-    </div>
-  )
+    <>
+      <div className="h-15 w-full border p-4 flex flex-row items-center justify-between">
+
+        <Input type="search" placeholder="Search"/>
+
+      </div>
+    </>
+  );
 }
 
 export default Navbar

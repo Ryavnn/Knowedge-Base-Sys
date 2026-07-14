@@ -8,6 +8,13 @@ import EditorDashboard from './layout/pages/dash/editorDashboard'
 import Login from './layout/pages/auth/login'
 import Register from './layout/pages/auth/register'
 import RoleBasedRoute from './layout/pages/auth/RoleBasedRoute'
+import CreateArticle from './components/editor/createArticle'
+import EditArticle from './components/editor/editArticle'
+import ArticleReviews from './components/editor/articleReviews'
+import Drafts from './components/editor/drafts'
+import Submisions from './components/editor/submisions'
+import Articles from './components/editor/articles'
+import Settings from './layout/pages/dash/settings'
 
 function App() {
 
@@ -17,7 +24,7 @@ function App() {
       <Router>
         <AuthProvider>
           <Routes>
-            <Route path="/login" element={<Login />} />
+            <Route path="/" element={<Login />} />
             <Route path="/register" element={<Register />} />
             <Route
               path="/viewer-page"
@@ -48,8 +55,21 @@ function App() {
                   </RoleBasedRoute>
                 </ProtectedRoutes>
               }
-            />
+            >
+              <Route path="create-article" element={<CreateArticle />} />
+              <Route path="edit-article" element={<EditArticle />} />
+              <Route path="reviews" element={<ArticleReviews />} />
+              <Route path="drafts" element={<Drafts />} />
+              <Route path="submissions" element={<Submisions />} />
+              <Route path="articles" element={<Articles />} />
+            </Route>
+            <Route path='/settings' element={
+              <ProtectedRoutes>
+                <Settings />
+              </ProtectedRoutes>
+            } />
           </Routes>
+
         </AuthProvider>
       </Router>
     </>
