@@ -35,6 +35,19 @@ class Config:
     # RAG Settings
     RAG_SIMILARITY_THRESHOLD = float(os.environ.get("RAG_SIMILARITY_THRESHOLD", 0.72))
     RAG_TOP_K = int(os.environ.get("RAG_TOP_K", 8))
+
+    # Chunking Engine Settings (Module 11/12)
+    CHUNK_OVERLAP_SIZE   = int(os.environ.get("CHUNK_OVERLAP_SIZE", 150))
+    EMBEDDING_DIMENSION  = int(os.environ.get("EMBEDDING_DIMENSION", 768))
+
+    # Gemini Embedding Pipeline Settings (Module 13)
+    # GEMINI_EMBEDDING_BATCH_SIZE: max chunks per Gemini batch request.
+    # text-embedding-004 supports up to 100 texts per batch.
+    GEMINI_EMBEDDING_BATCH_SIZE = int(os.environ.get("GEMINI_EMBEDDING_BATCH_SIZE", 50))
+    GEMINI_EMBEDDING_TIMEOUT    = int(os.environ.get("GEMINI_EMBEDDING_TIMEOUT", 30))
+    GEMINI_EMBEDDING_MAX_RETRIES = int(os.environ.get("GEMINI_EMBEDDING_MAX_RETRIES", 3))
+
+
     
     # User Session Settings
     MAX_CONCURRENT_SESSIONS = int(os.environ.get("MAX_CONCURRENT_SESSIONS", 3))

@@ -132,3 +132,61 @@ def metrics_feedback():
 def metrics_stale():
     """List all articles past 180-day review deadline."""
     return jsonify({"message": "Not implemented yet"}), 501
+
+
+# ─── Embedding Index Control (Module 13) ───────────────────────────────────
+
+@admin_bp.route("/indexing/stats", methods=["GET"])
+@admin_required
+def indexing_stats():
+    """Get system-wide chunk indexing coverage and status counts."""
+    from app.services.indexing_service import IndexingService
+    stats = IndexingService.get_indexing_stats()
+    return jsonify(stats), 200
+
+
+@admin_bp.route("/indexing/stale", methods=["GET"])
+@admin_required
+def indexing_stale_articles():
+    """List published articles with unindexed or failed chunks."""
+    from app.services.indexing_service import IndexingService
+    stale_list = IndexingService.get_stale_articles()
+    return jsonify(stale_list), 200
+
+
+@admin_bp.route("/indexing/reset", methods=["POST"])
+@admin_required
+def indexing_reset_failed():
+    """
+    Reset all failed chunks back to 'pending' state for retry.
+
+    Accepts optional JSON body parameter:
+        "article_id": UUID string (optional, to limit to one article)
+    """
+    from app.services.indexing_service import IndexingService
+    data = request.get_json(silent=True) or {}
+    article_id = data.get("article_id")
+    count = IndexingService.reset_failed_to_pending(article_id)
+    return jsonify({
+        "message": f"Successfully reset {count} failed chunk(s) to pending.",
+        "reset_count": count
+    }), 200
+
+
+@admin_bp.route("/indexing/reindex-all", methods=["POST"])
+@admin_required
+def indexing_reindex_all():
+    """
+    Trigger system-wide reindexing of all published articles.
+
+    Query parameters:
+        dry_run: true/false (defaults to false)
+        batch_size: integer (defaults to 10)
+    """
+    from app.services.embedding_service import EmbeddingService
+    dry_run = request.args.get("dry_run", "false").lower() == "true"
+    batch_size = int(request.args.get("batch_size", "10"))
+
+    result = EmbeddingService.reindex_all_published(batch_size=batch_size, dry_run=dry_run)
+    return jsonify(result), 200
+

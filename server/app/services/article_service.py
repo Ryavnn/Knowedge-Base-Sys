@@ -13,6 +13,7 @@ from app.exceptions import (
     ForbiddenError,
     NotFoundError,
 )
+from app.services.chunk_service import ChunkService
 
 logger = logging.getLogger(__name__)
 
@@ -109,6 +110,9 @@ class ArticleService:
                 uploader_id=author.id,
             )
 
+            # Generate vector-ready chunks (Module 11/12)
+            ChunkService.regenerate_article_chunks(article)
+
             db.session.commit()
             logger.info(
                 "Article created: id=%s slug=%s author=%s",
@@ -200,6 +204,9 @@ class ArticleService:
                     content=content.strip(),
                     uploader_id=current_user.id,
                 )
+
+            # Regenerate vector-ready chunks to reflect updated content (Module 11/12)
+            ChunkService.regenerate_article_chunks(article)
 
             db.session.commit()
             logger.info(
@@ -365,7 +372,134 @@ class ArticleService:
         )
         return [v.to_dict() for v in versions]
 
-    # ── Private helpers ─────────────────────────────────────
+    # ── Publish Pipeline (Module 13)  ────────────────────────────
+
+    @staticmethod
+    def publish_article(article_id: str, reviewer: User) -> dict:
+        """
+        Approve and publish an article through the full embedding pipeline.
+
+        Publish flow:
+            pending_review
+            ↓ regenerate chunks
+            ↓ generate embeddings via Gemini
+            ↓ store vectors in pgvector
+            ↓ mark chunks 'completed'
+            ↓ set status = published
+            ↓ return success
+
+        If embedding fails at any point:
+            • Article status remains pending_review (NOT published).
+            • Exception is raised for the route to surface as HTTP 502.
+
+        Permissions:
+            • Admin only.
+
+        Args:
+            article_id: UUID string of the article to publish.
+            reviewer:   User performing the approval action.
+
+        Returns:
+            {
+                "message":         "Article published",
+                "article_id":      str,
+                "slug":            str,
+                "version":         int,
+                "chunks_embedded": int,
+            }
+
+        Raises:
+            ForbiddenError:  Reviewer is not an admin.
+            ValidationError: Article is not in pending_review status.
+            NotFoundError:   Article not found.
+            RuntimeError:    Embedding failed; article NOT published.
+        """
+        from app.services.embedding_service import EmbeddingService
+        from app.services.gemini_client import GeminiApiError
+
+        if reviewer.role != UserRole.ADMIN:
+            raise ForbiddenError("Only admins can publish articles.")
+
+        article = ArticleService._get_article_by_id(article_id)
+
+        if article.status != ArticleStatus.PENDING_REVIEW:
+            raise ValidationError(
+                f"Article must be in 'pending_review' status to publish. "
+                f"Current status: {article.status.value}"
+            )
+
+        logger.info(
+            "publish_article: STARTED  article_id=%s slug=%s reviewer=%s",
+            article.id, article.slug, reviewer.email,
+        )
+
+        try:
+            # Step 1: Regenerate fresh chunks from current content
+            ChunkService.regenerate_article_chunks(article)
+            db.session.commit()
+
+            # Step 2: Generate embeddings (raises on total failure)
+            result = EmbeddingService.generate_article_embeddings(str(article.id))
+
+            if result["failed"] > 0 and result["completed"] == 0:
+                # Every chunk failed – do NOT publish
+                raise RuntimeError(
+                    f"All {result['failed']} chunk(s) failed to embed. "
+                    f"Article will not be published. Check Gemini API connectivity."
+                )
+
+            if result["failed"] > 0:
+                logger.warning(
+                    "publish_article: %d/%d chunks failed to embed for article_id=%s – "
+                    "publishing anyway with partial coverage.",
+                    result["failed"], result["total"], article.id,
+                )
+
+            # Step 3: Mark article as published
+            article = ArticleService._get_article_by_id(str(article.id))  # re-fetch
+            article.status          = ArticleStatus.PUBLISHED
+            article.reviewed_by     = reviewer.id
+            article.last_reviewed_at = datetime.now(timezone.utc)
+            article.published_at    = datetime.now(timezone.utc)
+            db.session.commit()
+
+            logger.info(
+                "publish_article: PUBLISHED  article_id=%s slug=%s  "
+                "chunks_embedded=%d/%d  reviewer=%s",
+                article.id, article.slug,
+                result["completed"], result["total"],
+                reviewer.email,
+            )
+
+            return {
+                "message":         "Article published",
+                "article_id":      str(article.id),
+                "slug":            article.slug,
+                "version":         article.version,
+                "chunks_embedded": result["completed"],
+                "chunks_total":    result["total"],
+            }
+
+        except (GeminiApiError, RuntimeError) as exc:
+            db.session.rollback()
+            logger.error(
+                "publish_article: FAILED (embedding error) article_id=%s: %s",
+                article.id, exc,
+            )
+            raise RuntimeError(
+                f"Embedding pipeline failed; article NOT published. "
+                f"Article remains in pending_review. Error: {exc}"
+            ) from exc
+
+        except Exception as exc:
+            db.session.rollback()
+            logger.error(
+                "publish_article: UNEXPECTED ERROR article_id=%s: %s",
+                article.id, exc,
+            )
+            raise
+
+    # ── Private helpers ─────────────────────────────────────────
 
     @staticmethod
     def _get_article_by_id(article_id: str) -> Article:

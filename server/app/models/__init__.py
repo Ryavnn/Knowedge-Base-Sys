@@ -5,3 +5,4 @@ from app.models.session import Session
 from app.models.article import Article, ArticleStatus, ArticleType
 from app.models.article_version import ArticleVersion
 from app.models.media_asset import MediaAsset, FileType
+from app.models.article_chunk import ArticleChunk, ChunkType, EmbeddingStatus

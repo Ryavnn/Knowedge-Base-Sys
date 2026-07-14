@@ -117,6 +117,13 @@ class Article(db.Model, BaseModelMixin):
         cascade="all, delete-orphan",
         lazy="select"
     )
+    chunks = db.relationship(
+        "ArticleChunk",
+        back_populates="article",
+        cascade="all, delete-orphan",
+        order_by="ArticleChunk.chunk_index",
+        lazy="dynamic",
+    )
 
     # ------------------------------------------------------------------ #
     #  Slug helpers

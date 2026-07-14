@@ -182,29 +182,167 @@ def get_article_versions(article_id):
 @articles_bp.route("/<uuid:article_id>/submit", methods=["POST"])
 @jwt_required()
 def submit_article(article_id):
-    """Submit article for admin review – Module 6 (Workflow Approval)."""
-    return jsonify({"message": "Not implemented yet"}), 501
+    """
+    Submit a DRAFT article for admin review.
+
+    Permissions: editor (own article), admin (any)
+    Transitions article status: draft → pending_review
+
+    Response 200:
+        {"message": "Article submitted for review", "article_id": ..., "status": "pending_review"}
+    """
+    from app.models.article import Article, ArticleStatus
+    from app.exceptions import ForbiddenError, ValidationError, NotFoundError
+    import uuid
+
+    try:
+        uid = uuid.UUID(str(article_id))
+    except (ValueError, AttributeError):
+        return jsonify({"message": "Invalid article ID."}), 400
+
+    from app.models.user import UserRole
+    article = Article.query.filter_by(id=uid).first()
+    if not article:
+        return jsonify({"message": "Article not found."}), 404
+
+    # Permission: editor must own the article
+    if current_user.role == UserRole.EDITOR:
+        if str(article.author_id) != str(current_user.id):
+            return jsonify({"message": "You do not own this article."}), 403
+
+    if article.status.value not in ("draft", "rejected"):
+        return jsonify({
+            "message": f"Only draft or rejected articles can be submitted. Current: {article.status.value}"
+        }), 422
+
+    from app.extensions import db
+    article.status = ArticleStatus.PENDING_REVIEW
+    db.session.commit()
+
+    return jsonify({
+        "message":    "Article submitted for review",
+        "article_id": str(article.id),
+        "status":     article.status.value,
+    }), 200
 
 
 @articles_bp.route("/<uuid:article_id>/approve", methods=["POST"])
 @jwt_required()
 def approve_article(article_id):
-    """Approve and publish article – Module 6 (Workflow Approval)."""
-    return jsonify({"message": "Not implemented yet"}), 501
+    """
+    Approve and publish an article through the full embedding pipeline.
+
+    Permissions: admin only
+
+    Publish pipeline:
+        pending_review → regenerate_chunks → generate_embeddings → published
+
+    If the embedding pipeline fails the article is NOT published.
+
+    Response 200:
+        {"message": "Article published", "article_id": ..., "chunks_embedded": N}
+    Response 502:
+        {"message": "Embedding pipeline failed; article NOT published.", ...}
+    """
+    try:
+        result = ArticleService.publish_article(
+            article_id=str(article_id),
+            reviewer=current_user,
+        )
+        return jsonify(result), 200
+    except RuntimeError as exc:
+        return jsonify({"message": str(exc)}), 502
 
 
 @articles_bp.route("/<uuid:article_id>/reject", methods=["POST"])
 @jwt_required()
 def reject_article(article_id):
-    """Reject article with feedback – Module 6 (Workflow Approval)."""
-    return jsonify({"message": "Not implemented yet"}), 501
+    """
+    Reject an article that is pending review.
+
+    Permissions: admin only
+    Request body (JSON):
+        rejection_note  (str, optional) – feedback for the editor
+
+    Response 200:
+        {"message": "Article rejected", "article_id": ..., "status": "rejected"}
+    """
+    from app.models.article import Article, ArticleStatus
+    from app.models.user import UserRole
+    from app.extensions import db
+    import uuid
+
+    if current_user.role != UserRole.ADMIN:
+        return jsonify({"message": "Only admins can reject articles."}), 403
+
+    try:
+        uid = uuid.UUID(str(article_id))
+    except (ValueError, AttributeError):
+        return jsonify({"message": "Invalid article ID."}), 400
+
+    article = Article.query.filter_by(id=uid).first()
+    if not article:
+        return jsonify({"message": "Article not found."}), 404
+
+    if article.status != ArticleStatus.PENDING_REVIEW:
+        return jsonify({
+            "message": f"Only pending_review articles can be rejected. Current: {article.status.value}"
+        }), 422
+
+    data = request.get_json(silent=True) or {}
+    article.status         = ArticleStatus.REJECTED
+    article.rejection_note = data.get("rejection_note")
+    db.session.commit()
+
+    return jsonify({
+        "message":        "Article rejected",
+        "article_id":     str(article.id),
+        "status":         article.status.value,
+        "rejection_note": article.rejection_note,
+    }), 200
 
 
 @articles_bp.route("/<uuid:article_id>/archive", methods=["POST"])
 @jwt_required()
 def archive_article(article_id):
-    """Archive article – Module 6 (Workflow Approval)."""
-    return jsonify({"message": "Not implemented yet"}), 501
+    """
+    Archive a published article.
+
+    Permissions: admin only
+    Response 200:
+        {"message": "Article archived", "article_id": ..., "status": "archived"}
+    """
+    from app.models.article import Article, ArticleStatus
+    from app.models.user import UserRole
+    from app.extensions import db
+    import uuid
+
+    if current_user.role != UserRole.ADMIN:
+        return jsonify({"message": "Only admins can archive articles."}), 403
+
+    try:
+        uid = uuid.UUID(str(article_id))
+    except (ValueError, AttributeError):
+        return jsonify({"message": "Invalid article ID."}), 400
+
+    article = Article.query.filter_by(id=uid).first()
+    if not article:
+        return jsonify({"message": "Article not found."}), 404
+
+    if article.status != ArticleStatus.PUBLISHED:
+        return jsonify({
+            "message": f"Only published articles can be archived. Current: {article.status.value}"
+        }), 422
+
+    article.status = ArticleStatus.ARCHIVED
+    db.session.commit()
+
+    return jsonify({
+        "message":    "Article archived",
+        "article_id": str(article.id),
+        "status":     article.status.value,
+    }), 200
+
 
 
 # ─────────────────────────────────────────────────────────────

@@ -7,3 +7,6 @@ from app.services.bootstrap_service import initialize_system
 from app.services.auth_service import AuthService
 from app.services.article_service import ArticleService
 from app.services.media_service import MediaService
+from app.services.chunk_service import ChunkService
+from app.services.embedding_service import EmbeddingService
+from app.services.indexing_service import IndexingService
