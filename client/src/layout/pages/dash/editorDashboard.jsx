@@ -28,13 +28,8 @@ const editorSidebardata = [
     items: [
       {
         title: "Articles",
-        url: "/editor-dash/article",
+        url: "/editor-dash/articles",
         icon: FilePlus,
-      },
-      {
-        title: "Edit Article",
-        url: "/editor-dash/edit-article",
-        icon: FileEdit,
       },
       {
         title: "Drafts",

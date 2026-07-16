@@ -156,54 +156,23 @@ class EmbeddingService:
             chunk.embedding_status = EmbeddingStatus.PROCESSING
         db.session.flush()
 
-        client = _get_gemini_client()
-        model_name = client.embedding_model
+        # [PAUSED - Token Cost Savings] Preserved for when RAG is active.
+        # client = _get_gemini_client()
+        # model_name = client.embedding_model
         completed = 0
         failed = 0
-        texts = [c.chunk_text for c in chunks]
+        model_name = "disabled"
 
-        # 3-5. Batch embed + store vectors
-        try:
-            vectors = client.embed_chunks(texts)
+        # 3-5. Batch embed + store vectors (Commented out)
+        # try:
+        #     vectors = client.embed_chunks(texts)
+        #     ...
+        # except GeminiApiError as exc:
+        #     ...
 
-            if len(vectors) != len(chunks):
-                raise GeminiApiError(
-                    f"Vector count mismatch: got {len(vectors)}, expected {len(chunks)}."
-                )
-
-            now = datetime.now(timezone.utc)
-            for chunk, vector in zip(chunks, vectors):
-                try:
-                    if len(vector) != client.embedding_dimension:
-                        raise EmbeddingDimensionError(
-                            f"Dimension mismatch on chunk {chunk.id}: "
-                            f"got {len(vector)}, expected {client.embedding_dimension}."
-                        )
-                    chunk.embedding         = vector
-                    chunk.embedding_status  = EmbeddingStatus.COMPLETED
-                    chunk.embedded_at       = now
-                    chunk.embedding_model   = model_name
-                    completed += 1
-
-                except EmbeddingDimensionError as exc:
-                    logger.error(
-                        "[EmbeddingService] dimension error chunk_id=%s: %s",
-                        chunk.id, exc,
-                    )
-                    chunk.embedding_status = EmbeddingStatus.FAILED
-                    failed += 1
-
-        except GeminiApiError as exc:
-            # Entire batch failed – mark all remaining processing chunks as failed
-            logger.error(
-                "[EmbeddingService] Gemini batch failed article_id=%s: %s", uid, exc
-            )
-            for chunk in chunks:
-                if chunk.embedding_status == EmbeddingStatus.PROCESSING:
-                    chunk.embedding_status = EmbeddingStatus.FAILED
-                    failed += 1
-
-        db.session.commit()
+        logger.info(
+            "[EmbeddingService] generate_article_embeddings PAUSED (Token Savings) article_id=%s", uid
+        )
 
         duration_ms = int(
             (datetime.now(timezone.utc) - t_start).total_seconds() * 1000

@@ -110,8 +110,8 @@ class ArticleService:
                 uploader_id=author.id,
             )
 
-            # Generate vector-ready chunks (Module 11/12)
-            ChunkService.regenerate_article_chunks(article)
+            # [RAG PIPELINE PAUSED - Token Cost Savings]
+            # ChunkService.regenerate_article_chunks(article)
 
             db.session.commit()
             logger.info(
@@ -205,8 +205,8 @@ class ArticleService:
                     uploader_id=current_user.id,
                 )
 
-            # Regenerate vector-ready chunks to reflect updated content (Module 11/12)
-            ChunkService.regenerate_article_chunks(article)
+            # [RAG PIPELINE PAUSED - Token Cost Savings]
+            # ChunkService.regenerate_article_chunks(article)
 
             db.session.commit()
             logger.info(
@@ -434,41 +434,28 @@ class ArticleService:
         )
 
         try:
+            # ── EMBEDDING & RAG PIPELINE PAUSED (Token Cost Savings) ──
+            # The code below is preserved for when RAG embeddings are re-enabled.
+            #
             # Step 1: Regenerate fresh chunks from current content
-            ChunkService.regenerate_article_chunks(article)
-            db.session.commit()
-
+            # ChunkService.regenerate_article_chunks(article)
+            # db.session.commit()
+            #
             # Step 2: Generate embeddings (raises on total failure)
-            result = EmbeddingService.generate_article_embeddings(str(article.id))
+            # result = EmbeddingService.generate_article_embeddings(str(article.id))
+            # if result["failed"] > 0 and result["completed"] == 0:
+            #     raise RuntimeError(f"All {result['failed']} chunk(s) failed to embed.")
 
-            if result["failed"] > 0 and result["completed"] == 0:
-                # Every chunk failed – do NOT publish
-                raise RuntimeError(
-                    f"All {result['failed']} chunk(s) failed to embed. "
-                    f"Article will not be published. Check Gemini API connectivity."
-                )
-
-            if result["failed"] > 0:
-                logger.warning(
-                    "publish_article: %d/%d chunks failed to embed for article_id=%s – "
-                    "publishing anyway with partial coverage.",
-                    result["failed"], result["total"], article.id,
-                )
-
-            # Step 3: Mark article as published
-            article = ArticleService._get_article_by_id(str(article.id))  # re-fetch
-            article.status          = ArticleStatus.PUBLISHED
-            article.reviewed_by     = reviewer.id
+            # Step 3: Mark article as published directly in standard DB
+            article.status           = ArticleStatus.PUBLISHED
+            article.reviewed_by      = reviewer.id
             article.last_reviewed_at = datetime.now(timezone.utc)
-            article.published_at    = datetime.now(timezone.utc)
+            article.published_at     = datetime.now(timezone.utc)
             db.session.commit()
 
             logger.info(
-                "publish_article: PUBLISHED  article_id=%s slug=%s  "
-                "chunks_embedded=%d/%d  reviewer=%s",
-                article.id, article.slug,
-                result["completed"], result["total"],
-                reviewer.email,
+                "publish_article: PUBLISHED (DB only)  article_id=%s slug=%s reviewer=%s",
+                article.id, article.slug, reviewer.email,
             )
 
             return {
@@ -476,20 +463,9 @@ class ArticleService:
                 "article_id":      str(article.id),
                 "slug":            article.slug,
                 "version":         article.version,
-                "chunks_embedded": result["completed"],
-                "chunks_total":    result["total"],
+                "chunks_embedded": 0,
+                "chunks_total":    0,
             }
-
-        except (GeminiApiError, RuntimeError) as exc:
-            db.session.rollback()
-            logger.error(
-                "publish_article: FAILED (embedding error) article_id=%s: %s",
-                article.id, exc,
-            )
-            raise RuntimeError(
-                f"Embedding pipeline failed; article NOT published. "
-                f"Article remains in pending_review. Error: {exc}"
-            ) from exc
 
         except Exception as exc:
             db.session.rollback()

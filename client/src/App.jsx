@@ -62,6 +62,7 @@ function App() {
               <Route path="drafts" element={<Drafts />} />
               <Route path="submissions" element={<Submisions />} />
               <Route path="articles" element={<Articles />} />
+              <Route path="article/${}" element={<Articles />} />
             </Route>
             <Route path='/settings' element={
               <ProtectedRoutes>

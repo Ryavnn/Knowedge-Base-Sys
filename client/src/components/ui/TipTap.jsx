@@ -1,4 +1,10 @@
-import { useEditor, EditorContent, EditorContext } from "@tiptap/react";
+import {
+  useEditor,
+  EditorContent,
+  EditorContext,
+  NodeViewWrapper,
+  ReactNodeViewRenderer,
+} from "@tiptap/react";
 import { FloatingMenu, BubbleMenu } from "@tiptap/react/menus";
 import StarterKit from "@tiptap/starter-kit";
 import Image from "@tiptap/extension-image";
@@ -19,7 +25,129 @@ import {
   Redo,
   Type,
   ImageIcon,
+  FileText,
 } from "lucide-react";
+
+const ResizableImageComponent = (props) => {
+  const { node, updateAttributes, selected } = props;
+  const [resizing, setResizing] = useState(false);
+  const containerRef = useRef(null);
+  const startXRef = useRef(0);
+  const startWidthRef = useRef(0);
+
+  const currentWidth = node.attrs.width || "100%";
+
+  const handleMouseDown = (e, direction) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setResizing(true);
+    startXRef.current = e.clientX;
+
+    if (containerRef.current) {
+      startWidthRef.current = containerRef.current.offsetWidth;
+    }
+
+    const handleMouseMove = (moveEvent) => {
+      const deltaX = moveEvent.clientX - startXRef.current;
+      const change = direction === "right" ? deltaX : -deltaX;
+      const newWidthPx = startWidthRef.current + change;
+
+      if (newWidthPx > 80 && containerRef.current?.parentElement) {
+        const parentWidth = containerRef.current.parentElement.offsetWidth;
+        const widthPercent = Math.min(
+          100,
+          Math.max(10, Math.round((newWidthPx / parentWidth) * 100))
+        );
+        updateAttributes({ width: `${widthPercent}%` });
+      }
+    };
+
+    const handleMouseUp = () => {
+      setResizing(false);
+      window.removeEventListener("mousemove", handleMouseMove);
+      window.removeEventListener("mouseup", handleMouseUp);
+    };
+
+    window.addEventListener("mousemove", handleMouseMove);
+    window.addEventListener("mouseup", handleMouseUp);
+  };
+
+  return (
+    <NodeViewWrapper
+      className="relative inline-block my-2 group max-w-full leading-none select-none"
+      ref={containerRef}
+      style={{ width: currentWidth }}
+    >
+      <div
+        className={`relative inline-block max-w-full rounded-lg overflow-hidden transition-all ${
+          selected || resizing ? "ring-2 ring-primary ring-offset-2" : ""
+        }`}
+      >
+        <img
+          src={node.attrs.src}
+          alt={node.attrs.alt || ""}
+          className="w-full h-auto rounded-lg object-contain block"
+        />
+
+        {/* Quick Size Presets Bar */}
+        {(selected || resizing) && (
+          <div className="absolute top-2 right-2 bg-background/90 backdrop-blur-md border border-border p-1 rounded-md shadow-md flex items-center gap-1 text-xs z-30">
+            {["25%", "50%", "75%", "100%"].map((pct) => (
+              <button
+                key={pct}
+                type="button"
+                onClick={() => updateAttributes({ width: pct })}
+                className={`px-1.5 py-0.5 rounded transition-colors ${
+                  currentWidth === pct
+                    ? "bg-primary text-primary-foreground font-medium"
+                    : "hover:bg-accent text-foreground"
+                }`}
+              >
+                {pct}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* Drag Resize Handles */}
+        {(selected || resizing) && (
+          <>
+            <div
+              onMouseDown={(e) => handleMouseDown(e, "right")}
+              className="absolute top-1/2 -right-1.5 -translate-y-1/2 w-3 h-8 bg-primary rounded-full cursor-ew-resize hover:scale-110 transition-transform shadow-md border border-background z-30"
+              title="Drag to resize"
+            />
+            <div
+              onMouseDown={(e) => handleMouseDown(e, "left")}
+              className="absolute top-1/2 -left-1.5 -translate-y-1/2 w-3 h-8 bg-primary rounded-full cursor-ew-resize hover:scale-110 transition-transform shadow-md border border-background z-30"
+              title="Drag to resize"
+            />
+          </>
+        )}
+      </div>
+    </NodeViewWrapper>
+  );
+};
+
+const ResizableImage = Image.extend({
+  addAttributes() {
+    return {
+      ...this.parent?.(),
+      width: {
+        default: "100%",
+        parseHTML: (element) =>
+          element.getAttribute("width") || element.style.width || "100%",
+        renderHTML: (attributes) => ({
+          width: attributes.width,
+          style: `width: ${attributes.width}; max-width: 100%; height: auto;`,
+        }),
+      },
+    };
+  },
+  addNodeView() {
+    return ReactNodeViewRenderer(ResizableImageComponent);
+  },
+});
 
 const ToolbarButton = ({ onClick, isActive, disabled, children, title }) => (
   <button
@@ -39,16 +167,12 @@ const ToolbarButton = ({ onClick, isActive, disabled, children, title }) => (
 
 const Tiptap = () => {
   const [title, setTitle] = useState("");
+  const [articleType, setArticleType] = useState("sop");
   const fileInputRef = useRef(null);
   const [uploading, setUploading] = useState(false);
 
   const editor = useEditor({
-    extensions: [
-      StarterKit,
-      Image.configure({
-        HTMLAttributes: { class: "rounded-md max-w-full" },
-      }),
-    ],
+    extensions: [StarterKit, ResizableImage],
     editorProps: {
       attributes: {
         class:
@@ -59,28 +183,72 @@ const Tiptap = () => {
 
   const providerValue = useMemo(() => ({ editor }), [editor]);
 
+  const handleImageUpload = (e) => {
+    const file = e.target.files?.[0];
+    if (!file || !editor) return;
+
+    setUploading(true);
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const src = event.target?.result;
+      if (src) {
+        editor.chain().focus().setImage({ src }).run();
+      }
+      setUploading(false);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+    };
+    reader.onerror = () => {
+      setUploading(false);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
   if (!editor) return null;
 
   return (
     <EditorContext.Provider value={providerValue}>
-      <div className="w-full border border-border rounded-xl shadow-sm bg-card overflow-hidden focus-within:border-primary/50 focus-within:ring-2 focus-within:ring-primary/15 transition-all">
-        {/* Article Title Input Section */}
-        <div className="p-4 border-b border-border bg-muted/20">
-          <div className="flex items-center gap-2 mb-1 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-            <Type className="w-3.5 h-3.5" />
-            <span>Article Title</span>
+      <div className="w-full border border-border rounded-xl shadow-sm bg-card overflow-hidden focus-within:border-primary/50 focus-within:ring-2 focus-within:ring-primary/15 transition-all flex flex-col max-h-[700px]">
+        {/* Article Title & Type Header Section */}
+        <div className="p-4 border-b border-border bg-muted/20 shrink-0 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex-1">
+            <div className="flex items-center gap-2 mb-1 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+              <Type className="w-3.5 h-3.5" />
+              <span>Article Title</span>
+            </div>
+            <input
+              type="text"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="Enter a descriptive article title..."
+              className="w-full text-2xl font-bold bg-transparent border-none outline-none placeholder:text-muted-foreground/50 text-foreground"
+            />
           </div>
-          <input
-            type="text"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="Enter a descriptive article title..."
-            className="w-full text-2xl font-bold bg-transparent border-none outline-none placeholder:text-muted-foreground/50 text-foreground"
-          />
+
+          <div className="shrink-0 sm:border-l sm:border-border sm:pl-4">
+            <div className="flex items-center gap-2 mb-1 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+              <FileText className="w-3.5 h-3.5" />
+              <span>Article Type</span>
+            </div>
+            <select
+              value={articleType}
+              onChange={(e) => setArticleType(e.target.value)}
+              className="bg-card border border-border text-foreground text-sm font-semibold rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-primary/20 cursor-pointer shadow-xs"
+            >
+              <option value="sop">SOP (Standard Operating Procedure)</option>
+              <option value="guide">Guide / Tutorial</option>
+              <option value="faq">FAQ</option>
+              <option value="product">Product Documentation</option>
+            </select>
+          </div>
         </div>
 
-        {/* Editor Fixed Toolbar */}
-        <div className="flex flex-wrap items-center gap-1 p-2 border-b border-border bg-muted/40 backdrop-blur-xs">
+        {/* Editor Fixed Sticky Toolbar */}
+        <div className="sticky top-0 z-20 flex flex-wrap items-center gap-1 p-2 border-b border-border bg-card/95 backdrop-blur-md shadow-xs shrink-0">
           <div className="flex items-center gap-0.5">
             <ToolbarButton
               onClick={() => editor.chain().focus().toggleBold().run()}
@@ -293,13 +461,13 @@ const Tiptap = () => {
           type="file"
           accept="image/*"
           className="hidden"
-          onChange={() => {
-            // upload logic goes here
-          }}
+          onChange={handleImageUpload}
         />
 
-        {/* TipTap Editor Main Canvas */}
-        <EditorContent editor={editor} />
+        {/* TipTap Editor Main Canvas (Scrollable area) */}
+        <div className="flex-1 overflow-y-auto min-h-[350px]">
+          <EditorContent editor={editor} />
+        </div>
       </div>
     </EditorContext.Provider>
   );

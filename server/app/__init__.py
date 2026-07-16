@@ -111,27 +111,26 @@ def create_app(config_name=None):
     app.register_blueprint(editor_bp, url_prefix="/api/v1/editor")
 
     # ── APScheduler: background embedding retry job (Module 13) ──────────
-    # Runs every hour to retry chunks that failed embedding.
-    # Skipped in testing mode to avoid scheduler threads during test runs.
-    if not app.config.get("TESTING"):
-        try:
-            from apscheduler.schedulers.background import BackgroundScheduler
-            from jobs.retry_failed_embeddings import retry_failed_embeddings
-
-            scheduler = BackgroundScheduler(daemon=True)
-            scheduler.add_job(
-                func=retry_failed_embeddings,
-                args=[app],
-                trigger="interval",
-                hours=1,
-                id="retry_failed_embeddings",
-                replace_existing=True,
-                misfire_grace_time=300,
-            )
-            scheduler.start()
-            logging.info("APScheduler: retry_failed_embeddings job registered (every 1 hour).")
-        except Exception as sched_exc:
-            logging.warning("APScheduler could not start: %s", sched_exc)
+    # [PAUSED - Token Cost Savings] Preserved for when embedding pipeline is active.
+    # if not app.config.get("TESTING"):
+    #     try:
+    #         from apscheduler.schedulers.background import BackgroundScheduler
+    #         from jobs.retry_failed_embeddings import retry_failed_embeddings
+    #
+    #         scheduler = BackgroundScheduler(daemon=True)
+    #         scheduler.add_job(
+    #             func=retry_failed_embeddings,
+    #             args=[app],
+    #             trigger="interval",
+    #             hours=1,
+    #             id="retry_failed_embeddings",
+    #             replace_existing=True,
+    #             misfire_grace_time=300,
+    #         )
+    #         scheduler.start()
+    #         logging.info("APScheduler: retry_failed_embeddings job registered (every 1 hour).")
+    #     except Exception as sched_exc:
+    #         logging.warning("APScheduler could not start: %s", sched_exc)
 
     logging.info(f"Flask Application initialized with config mode: {config_name}")
 
