@@ -1,17 +1,9 @@
 import AppSidebar from "@/layout/ui/app-sidebar";
-import { SidebarProvider, SidebarInset, SidebarTrigger } from "@/components/ui/sidebar"
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from "@/components/ui/breadcrumb";
+import { SidebarProvider, SidebarInset, SidebarTrigger } from "@/components/ui/sidebar";
 import { Separator } from "@/components/ui/separator";
 import Navbar from "@/layout/ui/navbar";
 import ArticleDisplay from "@/layout/ui/article-display";
-
+import DynamicBreadcrumb from "@/components/ui/DynamicBreadcrumb";
 import { HeartPulse, Activity, UserCheck, Stethoscope, Network } from "lucide-react";
 
 const viewerSidebarData = [
@@ -52,34 +44,24 @@ const ViewerPage = () => {
   return (
     <div>
       <SidebarProvider>
-        <AppSidebar data={viewerSidebarData}/>
+        <AppSidebar data={viewerSidebarData} />
         <SidebarInset>
           <Navbar />
-          <header className="flex h-16 items-center gap-2">
+          <header className="flex h-14 items-center gap-2 px-4 border-b">
             <SidebarTrigger className="ml-1" />
             <Separator
               orientation="vertical"
-              className="mr-2 data-[orientation=vertical]:h-4 "
+              className="mr-2 data-[orientation=vertical]:h-4"
             />
-            <Breadcrumb>
-              <BreadcrumbList>
-                <BreadcrumbItem>
-                  <BreadcrumbLink>How to Get started</BreadcrumbLink>
-                </BreadcrumbItem>
-                <BreadcrumbSeparator className="hidden md:block" />
-                <BreadcrumbItem>
-                  <BreadcrumbPage>Getting started</BreadcrumbPage>
-                </BreadcrumbItem>
-              </BreadcrumbList>
-            </Breadcrumb>
+            <DynamicBreadcrumb />
           </header>
           <div className="flex">
-          <ArticleDisplay />
+            <ArticleDisplay />
           </div>
         </SidebarInset>
       </SidebarProvider>
     </div>
   );
-}
+};
 
-export default ViewerPage
+export default ViewerPage;

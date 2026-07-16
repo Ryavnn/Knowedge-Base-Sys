@@ -1,18 +1,32 @@
-import { Button } from "../ui/button";
+/**
+ * EditorNav – displays the current article status above the editor.
+ * Action buttons (Save Draft / Submit) have moved into TipTap's header
+ * so they have direct access to the editor's title and content state.
+ */
+const EditorNav = ({ status = "draft" }) => {
+  const statusLabels = {
+    draft: "Draft",
+    pending_review: "Pending Review",
+    published: "Published",
+    rejected: "Rejected",
+    archived: "Archived",
+  };
 
-const EditorNav = () => {
+  const statusColors = {
+    draft: "text-gray-600",
+    pending_review: "text-yellow-600",
+    published: "text-green-600",
+    rejected: "text-red-600",
+    archived: "text-purple-600",
+  };
+
   return (
-    <div className="w-full flex justify-between items-center p-3 bg-card border border-border rounded-xl shadow-xs">
+    <div className="w-full flex items-center p-3 bg-card border border-border rounded-xl shadow-xs">
       <div className="text-sm font-medium text-muted-foreground">
-        Article Status: <span className="font-semibold text-foreground">Draft</span>
-      </div>
-      <div className="flex items-center gap-2">
-        <Button variant="outline" size="sm" className="h-9 px-3">
-          Save Draft
-        </Button>
-        <Button size="sm" className="h-9 px-3">
-          Submit for Publishing
-        </Button>
+        Article Status:{" "}
+        <span className={`font-semibold ${statusColors[status] ?? "text-foreground"}`}>
+          {statusLabels[status] ?? status}
+        </span>
       </div>
     </div>
   );

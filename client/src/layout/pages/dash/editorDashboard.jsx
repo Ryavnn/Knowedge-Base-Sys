@@ -3,19 +3,12 @@ import {
   SidebarInset,
   SidebarTrigger,
 } from "@/components/ui/sidebar";
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from "@/components/ui/breadcrumb";
+import { Separator } from "@/components/ui/separator";
 import AppSidebar from "@/layout/ui/app-sidebar";
 import { Outlet } from "react-router-dom";
+import DynamicBreadcrumb from "@/components/ui/DynamicBreadcrumb";
 import {
   FilePlus,
-  FileEdit,
   FileText,
   Clock,
   Send,
@@ -49,6 +42,7 @@ const editorSidebardata = [
     ],
   },
 ];
+
 const EditorDashboard = () => {
   return (
     <SidebarProvider>
@@ -56,17 +50,8 @@ const EditorDashboard = () => {
       <SidebarInset>
         <header className="flex h-16 shrink-0 items-center gap-2 px-4 border-b">
           <SidebarTrigger className="ml-1" />
-          <Breadcrumb>
-            <BreadcrumbList>
-              <BreadcrumbItem>
-                <BreadcrumbLink>How to Get started</BreadcrumbLink>
-              </BreadcrumbItem>
-              <BreadcrumbSeparator className="hidden md:block" />
-              <BreadcrumbItem>
-                <BreadcrumbPage>Getting started</BreadcrumbPage>
-              </BreadcrumbItem>
-            </BreadcrumbList>
-          </Breadcrumb>
+          <Separator orientation="vertical" className="mr-2 data-[orientation=vertical]:h-4" />
+          <DynamicBreadcrumb />
         </header>
         <Outlet />
       </SidebarInset>

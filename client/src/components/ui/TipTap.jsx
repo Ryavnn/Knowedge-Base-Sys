@@ -8,7 +8,8 @@ import {
 import { FloatingMenu, BubbleMenu } from "@tiptap/react/menus";
 import StarterKit from "@tiptap/starter-kit";
 import Image from "@tiptap/extension-image";
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, useEffect } from "react";
+import { uploadMedia } from "@/services/articleServices";
 import {
   Bold,
   Italic,
@@ -165,14 +166,41 @@ const ToolbarButton = ({ onClick, isActive, disabled, children, title }) => (
   </button>
 );
 
-const Tiptap = () => {
-  const [title, setTitle] = useState("");
-  const [articleType, setArticleType] = useState("sop");
+/**
+ * Tiptap rich-text editor.
+ *
+ * Props:
+ *   initialTitle       {string}   Pre-fill the title field (edit mode).
+ *   initialContent     {string}   Pre-fill editor HTML content (edit mode).
+ *   initialArticleType {string}   Pre-select article type dropdown.
+ *   initialSummary     {string}   Pre-fill the summary field (edit mode).
+ *   onSave             {function} Called with { title, summary, content, articleType } when Save Draft is clicked.
+ *   onSubmit           {function} Called with { title, summary, content, articleType } when Submit is clicked.
+ *   isSaving           {boolean}  Shows loading state on Save Draft button.
+ *   isSubmitting       {boolean}  Shows loading state on Submit button.
+ *   uploadError        {string}   Error message to display above the editor.
+ */
+const Tiptap = ({
+  initialTitle = "",
+  initialContent = "",
+  initialArticleType = "sop",
+  initialSummary = "",
+  onSave,
+  onSubmit,
+  isSaving = false,
+  isSubmitting = false,
+  uploadError = null,
+}) => {
+  const [title, setTitle] = useState(initialTitle);
+  const [summary, setSummary] = useState(initialSummary);
+  const [articleType, setArticleType] = useState(initialArticleType);
   const fileInputRef = useRef(null);
   const [uploading, setUploading] = useState(false);
+  const [imageError, setImageError] = useState(null);
 
   const editor = useEditor({
     extensions: [StarterKit, ResizableImage],
+    content: initialContent || "",
     editorProps: {
       attributes: {
         class:
@@ -181,31 +209,52 @@ const Tiptap = () => {
     },
   });
 
+  // Sync external initial values when they arrive (edit mode async load)
+  useEffect(() => {
+    if (initialTitle) setTitle(initialTitle);
+  }, [initialTitle]);
+
+  useEffect(() => {
+    if (initialSummary) setSummary(initialSummary);
+  }, [initialSummary]);
+
+  useEffect(() => {
+    if (initialArticleType) setArticleType(initialArticleType);
+  }, [initialArticleType]);
+
+  useEffect(() => {
+    if (editor && initialContent && editor.isEmpty) {
+      editor.commands.setContent(initialContent);
+    }
+  }, [editor, initialContent]);
+
   const providerValue = useMemo(() => ({ editor }), [editor]);
 
-  const handleImageUpload = (e) => {
+  const getPayload = () => ({
+    title: title.trim(),
+    summary: summary.trim(),
+    content: editor ? editor.getHTML() : "",
+    articleType,
+  });
+
+  const handleImageUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file || !editor) return;
 
     setUploading(true);
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const src = event.target?.result;
-      if (src) {
-        editor.chain().focus().setImage({ src }).run();
-      }
+    setImageError(null);
+    try {
+      const result = await uploadMedia(file, file.name);
+      // Insert the server-hosted URL into the editor
+      editor.chain().focus().setImage({ src: result.url, alt: result.alt_text || "" }).run();
+    } catch (err) {
+      setImageError(`Image upload failed: ${err.message}`);
+    } finally {
       setUploading(false);
       if (fileInputRef.current) {
         fileInputRef.current.value = "";
       }
-    };
-    reader.onerror = () => {
-      setUploading(false);
-      if (fileInputRef.current) {
-        fileInputRef.current.value = "";
-      }
-    };
-    reader.readAsDataURL(file);
+    }
   };
 
   if (!editor) return null;
@@ -213,9 +262,17 @@ const Tiptap = () => {
   return (
     <EditorContext.Provider value={providerValue}>
       <div className="w-full border border-border rounded-xl shadow-sm bg-card overflow-hidden focus-within:border-primary/50 focus-within:ring-2 focus-within:ring-primary/15 transition-all flex flex-col max-h-[700px]">
-        {/* Article Title & Type Header Section */}
-        <div className="p-4 border-b border-border bg-muted/20 shrink-0 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex-1">
+
+        {/* Error banners */}
+        {(uploadError || imageError) && (
+          <div className="px-4 py-2 bg-destructive/10 border-b border-destructive/30 text-destructive text-sm">
+            {uploadError || imageError}
+          </div>
+        )}
+        {/* Article Title, Type & Action Buttons Header */}
+        <div className="p-4 border-b border-border bg-muted/20 shrink-0 flex flex-col gap-3">
+          {/* Row 1: Title */}
+          <div>
             <div className="flex items-center gap-2 mb-1 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
               <Type className="w-3.5 h-3.5" />
               <span>Article Title</span>
@@ -224,26 +281,66 @@ const Tiptap = () => {
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="Enter a descriptive article title..."
-              className="w-full text-2xl font-bold bg-transparent border-none outline-none placeholder:text-muted-foreground/50 text-foreground"
+              placeholder="Article Title"
+              className="w-full text-2xl font-bold bg-transparent border-none outline-none placeholder:text-muted-foreground/40 text-foreground"
             />
           </div>
 
-          <div className="shrink-0 sm:border-l sm:border-border sm:pl-4">
+          {/* Row 2: Summary */}
+          <div>
             <div className="flex items-center gap-2 mb-1 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-              <FileText className="w-3.5 h-3.5" />
-              <span>Article Type</span>
+              <span>Summary</span>
             </div>
-            <select
-              value={articleType}
-              onChange={(e) => setArticleType(e.target.value)}
-              className="bg-card border border-border text-foreground text-sm font-semibold rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-primary/20 cursor-pointer shadow-xs"
-            >
-              <option value="sop">SOP (Standard Operating Procedure)</option>
-              <option value="guide">Guide / Tutorial</option>
-              <option value="faq">FAQ</option>
-              <option value="product">Product Documentation</option>
-            </select>
+            <textarea
+              value={summary}
+              onChange={(e) => setSummary(e.target.value)}
+              placeholder="Short description shown on article cards…"
+              rows={2}
+              className="w-full text-sm bg-transparent border-none outline-none placeholder:text-muted-foreground/40 text-foreground resize-none leading-relaxed"
+            />
+          </div>
+
+          {/* Row 2: Type selector + action buttons */}
+          <div className="flex items-center justify-between gap-4 flex-wrap">
+            <div className="flex items-center gap-2">
+              <FileText className="w-3.5 h-3.5 text-muted-foreground" />
+              <select
+                value={articleType}
+                onChange={(e) => setArticleType(e.target.value)}
+                className="bg-card border border-border text-foreground text-sm font-semibold rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-primary/20 cursor-pointer shadow-xs"
+              >
+                <option value="sop">SOP (Standard Operating Procedure)</option>
+                <option value="guide">Guide / Tutorial</option>
+                <option value="faq">FAQ</option>
+                <option value="product">Product Documentation</option>
+              </select>
+            </div>
+
+            {/* Save / Submit buttons — live here so they can read title & content */}
+            {(onSave || onSubmit) && (
+              <div className="flex items-center gap-2 ml-auto">
+                {onSave && (
+                  <button
+                    type="button"
+                    onClick={() => onSave(getPayload())}
+                    disabled={isSaving || isSubmitting}
+                    className="h-9 px-3 text-sm font-medium rounded-lg border border-border bg-card hover:bg-accent transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {isSaving ? "Saving…" : "Save Draft"}
+                  </button>
+                )}
+                {onSubmit && (
+                  <button
+                    type="button"
+                    onClick={() => onSubmit(getPayload())}
+                    disabled={isSubmitting || isSaving}
+                    className="h-9 px-3 text-sm font-medium rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {isSubmitting ? "Submitting…" : "Submit for Publishing"}
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         </div>
 

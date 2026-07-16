@@ -9,7 +9,7 @@ export const apiClient = async(endpoint, options={}) => {
 
     const defaultHeaders = {
         "Content-Type": "application/json",
-        ...(token ? {Authorizaion: `Bearer ${token}`}: {})
+        ...(token ? { Authorization: `Bearer ${token}` } : {})
     }
 
     const config = {
