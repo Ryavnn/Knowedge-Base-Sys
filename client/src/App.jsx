@@ -1,5 +1,5 @@
 import './App.css'
-import { Route, BrowserRouter as Router, Routes, } from "react-router-dom"
+import { Route, BrowserRouter as Router, Routes, Navigate } from "react-router-dom"
 import { AuthProvider } from './hooks/authContext'
 import ProtectedRoutes from './hooks/protectedRoutes'
 import ViewerPage from './layout/pages/dash/viewerPage'
@@ -56,6 +56,7 @@ function App() {
                 </ProtectedRoutes>
               }
             >
+              <Route index element={<Navigate to="/editor-dash/articles" replace />} />
               <Route path="create-article" element={<CreateArticle />} />
               <Route path="edit-article" element={<EditArticle />} />
               <Route path="reviews" element={<ArticleReviews />} />

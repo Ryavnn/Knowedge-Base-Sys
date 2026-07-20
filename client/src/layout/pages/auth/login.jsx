@@ -20,8 +20,8 @@ const Login = () => {
       const role = response.user.role
       if (role == "admin"){
         navigate("/admin-dash")
-      }if(role == "editor"){
-        navigate("/editor-dash")
+      }else if(role == "editor"){
+        navigate("/editor-dash/articles")
       }else{
         navigate("/viewer-page")
       }

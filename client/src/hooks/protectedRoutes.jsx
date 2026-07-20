@@ -4,8 +4,8 @@ import { getToken } from "../utils/auth"
 
 const ProtectedRoutes = ({ children }) => {
     const token = getToken()
-    if (!token) {
-        return <Navigate to="/login" replace />
+    if (!token) { 
+        return <Navigate to="/" replace />
     }
     return children
 }
