@@ -141,6 +141,60 @@ def list_articles():
     return jsonify(result), 200
 
 
+@articles_bp.route("/search", methods=["GET"])
+def search_articles_fallback():
+    """
+    Search endpoint for the frontend Search Bar.
+    This simulates the Elasticsearch response format but queries Postgres 
+    directly, allowing the UI to display articles currently in the database.
+    """
+    from app.models.article import Article, ArticleStatus
+    from sqlalchemy import or_
+    import re
+    
+    q = request.args.get("q", "").strip()
+    if not q:
+        return jsonify([]), 200
+
+    term = f"%{q}%"
+    articles = Article.query.filter(
+        Article.status == ArticleStatus.PUBLISHED,
+        or_(
+            Article.title.ilike(term),
+            Article.summary.ilike(term),
+            Article.content.ilike(term)
+        )
+    ).limit(8).all()
+
+    results = []
+    for a in articles:
+        # Simple regex to simulate Elasticsearch highlighting (case-insensitive)
+        highlight_title = re.sub(f"({re.escape(q)})", r"<mark>\1</mark>", a.title, flags=re.IGNORECASE)
+        highlight_summary = ""
+        if a.summary:
+            highlight_summary = re.sub(f"({re.escape(q)})", r"<mark>\1</mark>", a.summary, flags=re.IGNORECASE)
+
+        results.append({
+            "_id": str(a.id),
+            "_source": {
+                "article_id": str(a.id),
+                "title": a.title,
+                "slug": a.slug,
+                "summary": a.summary,
+                "content": a.content,
+                "author_name": a.author.full_name if a.author else "Unknown",
+                "article_type": a.article_type.value if hasattr(a.article_type, 'value') else a.article_type,
+            },
+            "highlight": {
+                "title": [highlight_title],
+                "summary": [highlight_summary]
+            }
+        })
+        
+    return jsonify(results), 200
+
+
+
 @articles_bp.route("/<string:slug>", methods=["GET"])
 @jwt_required()
 def get_article(slug):
@@ -395,7 +449,7 @@ def upload_media():
 
 
 @articles_bp.route("/media/<uuid:media_id>", methods=["GET"])
-@jwt_required()
+@jwt_required(optional=True)
 def get_media(media_id):
     """
     Serve the binary file for a media asset OR return its metadata.
@@ -404,13 +458,9 @@ def get_media(media_id):
         ?meta=1   – Return JSON metadata instead of the binary file.
 
     Access rules (mirrors article visibility):
-        Admin  → any asset, any status.
-        Editor → assets on own articles (any status) OR any published article.
-        Viewer → assets on published articles only.
-        Unattached assets (no article_id) → uploader or admin only.
-
-    Binary response:  the raw file with correct Content-Type header.
-    Metadata response: { id, article_id, file_name, mime_type, url, ... }
+        If authenticated as Admin/Editor/Owner, they can view drafts/unlinked.
+        If unauthenticated or Viewer, they can only view assets attached to PUBLISHED articles.
+        (Note: the unguessability of UUIDv4s acts as a capability URL for unlinked assets).
     """
     if request.args.get("meta"):
         result = MediaService.get_media_metadata(

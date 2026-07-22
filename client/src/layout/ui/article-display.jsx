@@ -1,51 +1,141 @@
+import { useState, useEffect } from "react";
+import { useSearchParams, useNavigate } from "react-router-dom";
 import { Separator } from "@/components/ui/separator";
+import { Loader2, Calendar, User, Tag } from "lucide-react";
 
 const ArticleDisplay = () => {
-  return (
-    <div className="flex flex-col p-4 justify-center prose dark:prose-invert max-w-none">
-      <div className="header ">
-        <h1 className="text-2xl font-bold mb-2">
-          Getting Started with the Hospital Management Information System (HMIS)
-        </h1>
-        <h2 className=" sub-heading ">Overview</h2>
-        <p>
-          Welcome to the Hospital Management Information System (HMIS). This
-          platform is designed to help healthcare facilities manage patient
-          information, appointments, clinical records, billing, reporting, and
-          administrative processes from a single centralized system. Whether you
-          are a receptionist, clinician, nurse, pharmacist, laboratory
-          technician, or administrator, HMIS provides the tools you need to
-          perform your daily tasks efficiently and securely. This guide will
-          help you access the system, navigate the interface, and understand the
-          basic workflows required to get started.
-        </p>
+  const [searchParams] = useSearchParams();
+  const slug = searchParams.get("slug");
+  const navigate = useNavigate();
+  
+  const [article, setArticle] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    const fetchArticle = async () => {
+      if (!slug) {
+        setError("No article selected. Search for an article to begin reading.");
+        setLoading(false);
+        return;
+      }
+
+      setLoading(true);
+      setError(null);
+      
+      try {
+        const res = await fetch(`http://localhost:5000/api/v1/articles/${slug}`, {
+          headers: {
+            "Authorization": `Bearer ${localStorage.getItem("token") || ""}`,
+          }
+        });
+        
+        if (!res.ok) {
+          if (res.status === 401 || res.status === 403) {
+            throw new Error("You do not have permission to view this article. Please log in.");
+          }
+          throw new Error("Article not found or could not be loaded.");
+        }
+        
+        const data = await res.json();
+        setArticle(data);
+      } catch (err) {
+        console.error("Error fetching article:", err);
+        setError(err.message);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchArticle();
+  }, [slug]);
+
+  if (loading) {
+    return (
+      <div className="flex flex-col items-center justify-center w-full h-[60vh]">
+        <Loader2 className="size-10 text-primary animate-spin mb-4" />
+        <p className="text-muted-foreground font-medium animate-pulse">Loading article...</p>
       </div>
-      <Separator className="article-separator" />
-      <h2 className="sub-heading">System Requirements</h2>
-      <p>Before using HMIS, ensure that you have:</p>
-      <ul className="list-disc pl-6 space-y-1 my-2">
-        <li>A computer, tablet, or mobile device with internet access.</li>
-        <li>
-          A supported web browser such as Google Chrome, Microsoft Edge, Mozilla
-          Firefox, or Safari.
-        </li>
-        <li>Valid login credentials provided by your system administrator.</li>
-        <li>Appropriate permissions for your assigned role.</li>
-      </ul>
-      <p>
-        For the best experience, use the latest version of your preferred
-        browser.
-      </p>
+    );
+  }
 
-      <Separator className="article-separator" />
+  if (error) {
+    return (
+      <div className="flex flex-col items-center justify-center w-full h-[60vh] p-8 text-center">
+        <div className="bg-destructive/10 p-4 rounded-full mb-4">
+          <Tag className="size-10 text-destructive" />
+        </div>
+        <h2 className="text-xl font-bold text-foreground mb-2">Oops!</h2>
+        <p className="text-muted-foreground">{error}</p>
+        <button 
+          onClick={() => navigate("/")}
+          className="mt-6 px-4 py-2 bg-primary text-primary-foreground rounded-md text-sm font-medium hover:bg-primary/90 transition-colors"
+        >
+          Go back home
+        </button>
+      </div>
+    );
+  }
 
-      <h2 className="sub-heading">Accessing the System</h2>
-      <p>To access the HMIS:</p>
-      <ol className="list-decimal pl-6 space-y-1 my-2">
-        <li>Open your web browser.</li>
-        <li>Enter the HMIS URL provided by your organization.</li>
-        <li>Press Enter to load the login page.</li>
-      </ol>
+  if (!article) return null;
+
+  return (
+    <div className="flex flex-col p-8 w-full max-w-4xl mx-auto">
+      {/* Article Header */}
+      <div className="mb-8">
+        <div className="flex items-center gap-2 mb-4">
+          <span className="px-2.5 py-1 rounded-full bg-primary/10 text-primary text-xs font-semibold uppercase tracking-wider">
+            {article.article_type}
+          </span>
+          {article.tags?.map(tag => (
+            <span key={tag} className="px-2.5 py-1 rounded-full bg-secondary text-secondary-foreground text-xs">
+              {tag}
+            </span>
+          ))}
+        </div>
+        
+        <h1 className="text-4xl font-extrabold text-foreground tracking-tight mb-4 leading-tight">
+          {article.title}
+        </h1>
+        
+        {article.summary && (
+          <p className="text-lg text-muted-foreground mb-6 leading-relaxed">
+            {article.summary}
+          </p>
+        )}
+        
+        <div className="flex flex-wrap items-center gap-6 text-sm text-muted-foreground">
+          <div className="flex items-center gap-2">
+            <User className="size-4" />
+            <span className="font-medium text-foreground">{article.author.full_name || "System Admin"}</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Calendar className="size-4" />
+            <span>
+              Updated on {new Date(article.updated_at || article.published_at).toLocaleDateString(undefined, {
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+              })}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <Separator className="my-2 border-border/60" />
+
+      {/* Article Content - Rendered from Rich Text */}
+      <div 
+        className="prose prose-slate dark:prose-invert prose-headings:font-bold prose-h2:text-2xl prose-h2:mt-8 prose-h2:mb-4 prose-p:leading-relaxed prose-p:text-muted-foreground prose-a:text-primary hover:prose-a:text-primary/80 prose-img:rounded-xl prose-img:shadow-md prose-img:my-8 max-w-none w-full"
+        dangerouslySetInnerHTML={{ __html: article.content }}
+      />
+      
+      {/* End of article marker */}
+      <div className="mt-12 pt-8 border-t border-border/40 flex justify-center">
+        <div className="size-2 rounded-full bg-border/50 mx-1"></div>
+        <div className="size-2 rounded-full bg-border/50 mx-1"></div>
+        <div className="size-2 rounded-full bg-border/50 mx-1"></div>
+      </div>
     </div>
   );
 };

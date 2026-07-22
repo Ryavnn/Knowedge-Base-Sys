@@ -356,7 +356,7 @@ class MediaService:
     # ── Get (serve binary) ───────────────────────────────────
 
     @staticmethod
-    def get_media_file_path(media_id: str, current_user: User) -> str:
+    def get_media_file_path(media_id: str, current_user: Optional[User]) -> str:
         """
         Return the absolute filesystem path of the stored file so the
         route can stream it via send_file().
@@ -365,24 +365,29 @@ class MediaService:
           Admin  → any asset.
           Editor → assets on their own articles (any status)
                    OR assets on any published article.
-                   OR their own unlinked uploads (article_id is NULL).
-          Viewer → assets on published articles only.
+                   OR their own unlinked uploads.
+          Viewer/Unauthenticated → assets on published articles OR unlinked assets (capability URL).
         """
         asset = MediaService._get_asset_by_id(media_id)
 
-        if current_user.role == UserRole.ADMIN:
+        if current_user and current_user.role == UserRole.ADMIN:
             pass  # Full access
 
         elif asset.article_id is None:
-            # Unlinked asset – only the uploader can view it
-            if str(asset.uploaded_by) != str(current_user.id):
-                raise ForbiddenError(
-                    "This asset is not linked to an article. "
-                    "Only the uploader can access it."
-                )
+            # Unlinked asset – UUID is unguessable so it's functionally private,
+            # but we allow the uploader to see it if authenticated.
+            # If unauthenticated (e.g. <img> tag in TipTap before save), we must allow it.
+            pass
 
         else:
-            if not _can_user_access_article(asset, current_user):
+            # Linked asset
+            if not current_user:
+                # Unauthenticated viewers can only see published articles
+                from app.models.article import Article, ArticleStatus
+                article = Article.query.filter_by(id=asset.article_id).first()
+                if not article or article.status != ArticleStatus.PUBLISHED:
+                    raise ForbiddenError("You do not have permission to access this media asset.")
+            elif not _can_user_access_article(asset, current_user):
                 raise ForbiddenError(
                     "You do not have permission to access this media asset."
                 )
@@ -394,17 +399,21 @@ class MediaService:
         return abs_path
 
     @staticmethod
-    def get_media_metadata(media_id: str, current_user: User) -> dict:
+    def get_media_metadata(media_id: str, current_user: Optional[User]) -> dict:
         """Return the metadata dict for a single media asset."""
         asset = MediaService._get_asset_by_id(media_id)
 
-        if current_user.role == UserRole.ADMIN:
+        if current_user and current_user.role == UserRole.ADMIN:
             pass
         elif asset.article_id is None:
-            if str(asset.uploaded_by) != str(current_user.id):
-                raise ForbiddenError("You do not have access to this media asset.")
+            pass
         else:
-            if not _can_user_access_article(asset, current_user):
+            if not current_user:
+                from app.models.article import Article, ArticleStatus
+                article = Article.query.filter_by(id=asset.article_id).first()
+                if not article or article.status != ArticleStatus.PUBLISHED:
+                    raise ForbiddenError("You do not have access to this media asset.")
+            elif not _can_user_access_article(asset, current_user):
                 raise ForbiddenError("You do not have access to this media asset.")
 
         return asset.to_dict()

@@ -132,6 +132,27 @@ def create_app(config_name=None):
     #     except Exception as sched_exc:
     #         logging.warning("APScheduler could not start: %s", sched_exc)
 
+    # ── APScheduler: Elasticsearch Batch Sync Job ──────────
+    if not app.config.get("TESTING"):
+        try:
+            from apscheduler.schedulers.background import BackgroundScheduler
+            from app.jobs.es_sync import sync_articles_to_elasticsearch
+            
+            scheduler = BackgroundScheduler(daemon=True)
+            scheduler.add_job(
+                func=sync_articles_to_elasticsearch,
+                args=[app],
+                trigger="interval",
+                minutes=5,
+                id="sync_articles_to_elasticsearch",
+                replace_existing=True,
+                misfire_grace_time=60,
+            )
+            scheduler.start()
+            logging.info("APScheduler: Elasticsearch sync job registered (every 5 minutes).")
+        except Exception as sched_exc:
+            logging.warning("APScheduler for Elasticsearch could not start: %s", sched_exc)
+
     logging.info(f"Flask Application initialized with config mode: {config_name}")
 
     return app

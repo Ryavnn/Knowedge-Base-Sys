@@ -60,6 +60,10 @@ class Config:
     # Flask hard-limit on request body size (25 MB to give some headroom above the 20 MB app limit)
     MAX_CONTENT_LENGTH = 25 * 1024 * 1024
 
+    # Elasticsearch Settings
+    ELASTICSEARCH_URL = os.environ.get("ELASTICSEARCH_URL", "http://localhost:9200")
+    ELASTICSEARCH_INDEX = os.environ.get("ELASTICSEARCH_INDEX", "knowledge_base_articles")
+
 class DevelopmentConfig(Config):
     """Development configuration subclass."""
     DEBUG = True
