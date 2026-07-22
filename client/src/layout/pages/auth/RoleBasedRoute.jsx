@@ -8,7 +8,9 @@ const RoleBasedRoute = ({ allowedRole, children }) => {
     return <Navigate to="/" />;
   }
 
-  if (user.role !== allowedRole) {
+  const allowedRoles = Array.isArray(allowedRole) ? allowedRole : [allowedRole];
+
+  if (!allowedRoles.includes(user.role)) {
     return <Navigate to="/unauthorized" />;
   }
 

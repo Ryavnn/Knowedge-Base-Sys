@@ -35,7 +35,7 @@ function App() {
               path="/viewer-page"
               element={
                 <ProtectedRoutes>
-                  <RoleBasedRoute allowedRole="viewer">
+                  <RoleBasedRoute allowedRole={["viewer", "editor", "admin"]}>
                     <ViewerPage />
                   </RoleBasedRoute>
                 </ProtectedRoutes>

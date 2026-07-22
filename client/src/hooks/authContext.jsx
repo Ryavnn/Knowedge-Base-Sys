@@ -48,9 +48,14 @@ export const AuthProvider = ({children}) =>{
     }
 
     const logout = async () => {
-        await logoutUser();
-        removeToken();
-        setUser(null);
+        try {
+            await logoutUser();
+        } catch (error) {
+            console.error("Backend logout failed:", error);
+        } finally {
+            removeToken();
+            setUser(null);
+        }
     }
 
     if (loading) return null
