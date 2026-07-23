@@ -434,19 +434,16 @@ class ArticleService:
         )
 
         try:
-            # ── EMBEDDING & RAG PIPELINE PAUSED (Token Cost Savings) ──
-            # The code below is preserved for when RAG embeddings are re-enabled.
-            #
             # Step 1: Regenerate fresh chunks from current content
-            # ChunkService.regenerate_article_chunks(article)
-            # db.session.commit()
-            #
-            # Step 2: Generate embeddings (raises on total failure)
-            # result = EmbeddingService.generate_article_embeddings(str(article.id))
-            # if result["failed"] > 0 and result["completed"] == 0:
-            #     raise RuntimeError(f"All {result['failed']} chunk(s) failed to embed.")
+            ChunkService.regenerate_article_chunks(article)
+            db.session.commit()
 
-            # Step 3: Mark article as published directly in standard DB
+            # Step 2: Generate embeddings via OpenRouter (raises on total failure)
+            result = EmbeddingService.generate_article_embeddings(str(article.id))
+            if result["failed"] > 0 and result["completed"] == 0:
+                raise RuntimeError(f"All {result['failed']} chunk(s) failed to embed.")
+
+            # Step 3: Mark article as published
             article.status           = ArticleStatus.PUBLISHED
             article.reviewed_by      = reviewer.id
             article.last_reviewed_at = datetime.now(timezone.utc)
@@ -454,8 +451,10 @@ class ArticleService:
             db.session.commit()
 
             logger.info(
-                "publish_article: PUBLISHED (DB only)  article_id=%s slug=%s reviewer=%s",
+                "publish_article: PUBLISHED  article_id=%s slug=%s reviewer=%s "
+                "chunks_embedded=%d chunks_total=%d",
                 article.id, article.slug, reviewer.email,
+                result["completed"], result["total"],
             )
 
             return {
@@ -463,8 +462,8 @@ class ArticleService:
                 "article_id":      str(article.id),
                 "slug":            article.slug,
                 "version":         article.version,
-                "chunks_embedded": 0,
-                "chunks_total":    0,
+                "chunks_embedded": result["completed"],
+                "chunks_total":    result["total"],
             }
 
         except Exception as exc:

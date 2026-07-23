@@ -11,7 +11,7 @@ Responsibilities:
   • get_failed_chunks()           – query helper for the retry background job
 
 Design decisions:
-  - GeminiClient is instantiated lazily from Flask app config so the service
+  - OpenRouterClient is instantiated lazily from Flask app config so the service
     can be imported at module level without needing an app context.
   - Every DB mutation is guarded by try/except; failures mark the chunk as
     'failed' rather than crashing the entire article pipeline.
@@ -43,27 +43,28 @@ logger = logging.getLogger(__name__)
 # Module-level helpers
 # ---------------------------------------------------------------------------
 
-def _get_gemini_client():
+def _get_embedding_client():
     """
-    Build a GeminiClient from the current Flask app config.
+    Build an OpenRouterClient from the current Flask app config.
 
     Returns a new instance on every call (cheap – no long-lived connection).
     """
-    from app.services.gemini_client import GeminiClient, GeminiApiError
+    from app.services.openrouter_client import OpenRouterClient
+    from app.services.gemini_client import GeminiApiError
 
-    api_key   = current_app.config.get("GEMINI_API_KEY")
-    model     = current_app.config.get("GEMINI_EMBEDDING_MODEL", "models/text-embedding-004")
-    dimension = int(current_app.config.get("EMBEDDING_DIMENSION", 768))
-    batch     = int(current_app.config.get("GEMINI_EMBEDDING_BATCH_SIZE", 50))
-    retries   = int(current_app.config.get("GEMINI_EMBEDDING_MAX_RETRIES", 3))
-    timeout   = int(current_app.config.get("GEMINI_EMBEDDING_TIMEOUT", 30))
+    api_key   = current_app.config.get("OPENROUTER_API_KEY")
+    model     = current_app.config.get("OPENROUTER_EMBEDDING_MODEL", "nvidia/nemotron-3-embed-1b:free")
+    dimension = int(current_app.config.get("EMBEDDING_DIMENSION", 2048))
+    batch     = int(current_app.config.get("EMBEDDING_BATCH_SIZE", 50))
+    retries   = int(current_app.config.get("EMBEDDING_MAX_RETRIES", 3))
+    timeout   = int(current_app.config.get("EMBEDDING_TIMEOUT", 30))
 
     if not api_key:
         raise GeminiApiError(
-            "GEMINI_API_KEY is not set. Embedding pipeline is unavailable."
+            "OPENROUTER_API_KEY is not set. Embedding pipeline is unavailable."
         )
 
-    return GeminiClient(
+    return OpenRouterClient(
         api_key=api_key,
         embedding_model=model,
         embedding_dimension=dimension,
@@ -96,7 +97,7 @@ class EmbeddingService:
         Flow:
           1. Load all chunks (ordered by chunk_index)
           2. Mark all as 'processing'
-          3. Collect chunk_texts → send to Gemini in batch(es)
+          3. Collect chunk_texts → send to OpenRouter in batch(es)
           4. Validate each vector dimension
           5. Store vectors + mark chunks 'completed'
           6. Mark any failed chunks as 'failed'
@@ -156,23 +157,47 @@ class EmbeddingService:
             chunk.embedding_status = EmbeddingStatus.PROCESSING
         db.session.flush()
 
-        # [PAUSED - Token Cost Savings] Preserved for when RAG is active.
-        # client = _get_gemini_client()
-        # model_name = client.embedding_model
+        # 3. Build embedding client and generate embeddings
+        client = _get_embedding_client()
+        model_name = client.embedding_model
         completed = 0
         failed = 0
-        model_name = "disabled"
 
-        # 3-5. Batch embed + store vectors (Commented out)
-        # try:
-        #     vectors = client.embed_chunks(texts)
-        #     ...
-        # except GeminiApiError as exc:
-        #     ...
+        texts = [c.chunk_text for c in chunks]
 
-        logger.info(
-            "[EmbeddingService] generate_article_embeddings PAUSED (Token Savings) article_id=%s", uid
-        )
+        try:
+            vectors = client.embed_chunks(texts)
+
+            # 4-5. Validate and store vectors
+            for chunk_obj, vector in zip(chunks, vectors):
+                if len(vector) != client.embedding_dimension:
+                    logger.error(
+                        "[EmbeddingService] Chunk %s: expected dim %d, got %d – marking FAILED",
+                        chunk_obj.id, client.embedding_dimension, len(vector),
+                    )
+                    chunk_obj.embedding_status = EmbeddingStatus.FAILED
+                    failed += 1
+                    continue
+
+                chunk_obj.embedding        = vector
+                chunk_obj.embedding_status = EmbeddingStatus.COMPLETED
+                chunk_obj.embedded_at      = datetime.now(timezone.utc)
+                chunk_obj.embedding_model  = model_name
+                completed += 1
+
+        except (GeminiApiError, EmbeddingDimensionError) as exc:
+            logger.error(
+                "[EmbeddingService] generate_article_embeddings BATCH FAILED  "
+                "article_id=%s: %s", uid, exc,
+            )
+            # Mark all remaining as failed
+            for chunk_obj in chunks:
+                if chunk_obj.embedding_status == EmbeddingStatus.PROCESSING:
+                    chunk_obj.embedding_status = EmbeddingStatus.FAILED
+                    failed += 1
+
+        db.session.flush()
+        db.session.commit()
 
         duration_ms = int(
             (datetime.now(timezone.utc) - t_start).total_seconds() * 1000
@@ -231,7 +256,7 @@ class EmbeddingService:
         chunk.embedding_status = EmbeddingStatus.PROCESSING
         db.session.flush()
 
-        client = _get_gemini_client()
+        client = _get_embedding_client()
 
         try:
             vectors = client.embed_chunks([chunk.chunk_text])

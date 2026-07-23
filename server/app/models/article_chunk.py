@@ -162,11 +162,11 @@ class ArticleChunk(db.Model, BaseModelMixin):
     # ------------------------------------------------------------------ #
 
     embedding = db.Column(
-        sa.Text().with_variant(Vector(768), "postgresql"),
+        sa.Text().with_variant(Vector(2048), "postgresql"),
         nullable=True,
         comment=(
             "pgvector column. Populated by EmbeddingService (Module 13). "
-            "Dimension: 768 (text-embedding-004). Stored as TEXT in SQLite (test only)."
+            "Dimension: 2048 (nvidia/nemotron-3-embed-1b via OpenRouter). Stored as TEXT in SQLite (test only)."
         ),
     )
 

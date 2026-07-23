@@ -21,10 +21,14 @@ class Config:
     JWT_SECRET_KEY = os.environ.get("JWT_SECRET_KEY")
     JWT_ACCESS_TOKEN_EXPIRES = timedelta(seconds=int(os.environ.get("JWT_ACCESS_TOKEN_EXPIRES", 28800)))
     
-    # Gemini API Configuration
+    # Gemini API Configuration (used for text generation)
     GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
     GEMINI_EMBEDDING_MODEL = os.environ.get("GEMINI_EMBEDDING_MODEL", "models/text-embedding-004")
     GEMINI_GENERATION_MODEL = os.environ.get("GEMINI_GENERATION_MODEL", "gemini-1.5-pro")
+
+    # OpenRouter API Configuration (used for embeddings via RAG pipeline)
+    OPENROUTER_API_KEY = os.environ.get("OPENROUTER_API_KEY")
+    OPENROUTER_EMBEDDING_MODEL = os.environ.get("OPENROUTER_EMBEDDING_MODEL", "nvidia/nemotron-3-embed-1b:free")
     
     # SMTP Configuration
     SMTP_HOST = os.environ.get("SMTP_HOST", "smtp.gmail.com")
@@ -38,14 +42,12 @@ class Config:
 
     # Chunking Engine Settings (Module 11/12)
     CHUNK_OVERLAP_SIZE   = int(os.environ.get("CHUNK_OVERLAP_SIZE", 150))
-    EMBEDDING_DIMENSION  = int(os.environ.get("EMBEDDING_DIMENSION", 768))
+    EMBEDDING_DIMENSION  = int(os.environ.get("EMBEDDING_DIMENSION", 2048))
 
-    # Gemini Embedding Pipeline Settings (Module 13)
-    # GEMINI_EMBEDDING_BATCH_SIZE: max chunks per Gemini batch request.
-    # text-embedding-004 supports up to 100 texts per batch.
-    GEMINI_EMBEDDING_BATCH_SIZE = int(os.environ.get("GEMINI_EMBEDDING_BATCH_SIZE", 50))
-    GEMINI_EMBEDDING_TIMEOUT    = int(os.environ.get("GEMINI_EMBEDDING_TIMEOUT", 30))
-    GEMINI_EMBEDDING_MAX_RETRIES = int(os.environ.get("GEMINI_EMBEDDING_MAX_RETRIES", 3))
+    # Embedding Pipeline Settings (Module 13 – now via OpenRouter)
+    EMBEDDING_BATCH_SIZE  = int(os.environ.get("EMBEDDING_BATCH_SIZE", 50))
+    EMBEDDING_TIMEOUT     = int(os.environ.get("EMBEDDING_TIMEOUT", 30))
+    EMBEDDING_MAX_RETRIES = int(os.environ.get("EMBEDDING_MAX_RETRIES", 3))
 
 
     
