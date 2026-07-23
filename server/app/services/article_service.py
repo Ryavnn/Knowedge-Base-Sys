@@ -57,6 +57,7 @@ class ArticleService:
         title: str,
         content: str,
         article_type: str,
+        product_id: str,
         summary: Optional[str],
         author: User,
     ) -> dict:
@@ -79,6 +80,8 @@ class ArticleService:
             raise ValidationError("content is required.")
         if not article_type:
             raise ValidationError("article_type is required.")
+        if not product_id:
+            raise ValidationError("product_id is required.")
         if article_type not in _VALID_ARTICLE_TYPES:
             raise ValidationError(
                 f"Invalid article_type '{article_type}'. "
@@ -93,6 +96,7 @@ class ArticleService:
             content=content.strip(),
             summary=summary.strip() if summary else None,
             article_type=ArticleType(article_type),
+            product_id=product_id,
             status=ArticleStatus.DRAFT,
             author_id=author.id,
             version=1,
@@ -142,6 +146,8 @@ class ArticleService:
         title: Optional[str] = None,
         summary: Optional[str] = None,
         content: Optional[str] = None,
+        article_type: Optional[str] = None,
+        product_id: Optional[str] = None,
         change_summary: Optional[str] = None,
     ) -> dict:
         """
@@ -161,9 +167,9 @@ class ArticleService:
         _assert_owns_or_admin(article, current_user)
 
         # Validate at least one field is being changed
-        if title is None and summary is None and content is None:
+        if title is None and summary is None and content is None and article_type is None and product_id is None:
             raise ValidationError(
-                "At least one of title, summary, or content must be provided."
+                "At least one field must be provided for update."
             )
 
         # ── Snapshot BEFORE update ──
@@ -190,6 +196,14 @@ class ArticleService:
             if not content:
                 raise ValidationError("content cannot be blank.")
             article.content = content
+
+        if article_type is not None:
+            if article_type not in _VALID_ARTICLE_TYPES:
+                raise ValidationError(f"Invalid article_type '{article_type}'.")
+            article.article_type = ArticleType(article_type)
+            
+        if product_id is not None:
+            article.product_id = product_id
 
         article.version += 1
 

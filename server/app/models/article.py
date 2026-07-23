@@ -72,6 +72,20 @@ class Article(db.Model, BaseModelMixin):
         index=True
     )
 
+    # Product & Category
+    product_id = db.Column(
+        UUID(as_uuid=True),
+        db.ForeignKey("products.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True
+    )
+    category_id = db.Column(
+        UUID(as_uuid=True),
+        db.ForeignKey("categories.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True
+    )
+
     # Authorship & review
     author_id = db.Column(
         UUID(as_uuid=True),
@@ -94,6 +108,8 @@ class Article(db.Model, BaseModelMixin):
     last_reviewed_at = db.Column(db.DateTime(timezone=True), nullable=True)
 
     # Relationships
+    product = db.relationship("Product", back_populates="articles")
+    category = db.relationship("Category", back_populates="articles")
     author = db.relationship(
         "User",
         foreign_keys=[author_id],
@@ -178,6 +194,10 @@ class Article(db.Model, BaseModelMixin):
                 else self.article_type
             ),
             "version": self.version,
+            "product_id": str(self.product_id) if self.product_id else None,
+            "category_id": str(self.category_id) if self.category_id else None,
+            "product": {"id": str(self.product.id), "name": self.product.name, "slug": self.product.slug} if self.product else None,
+            "category": {"id": str(self.category.id), "name": self.category.name, "slug": self.category.slug} if self.category else None,
             "author_id": str(self.author_id),
             "author": (
                 {

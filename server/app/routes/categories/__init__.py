@@ -1,1 +1,5 @@
-from app.routes.categories.routes import categories_bp
+from flask import Blueprint
+
+categories_bp = Blueprint("categories", __name__)
+
+from app.routes.categories import routes
