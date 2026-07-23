@@ -15,6 +15,7 @@ import Drafts from './components/editor/drafts'
 import Submisions from './components/editor/submisions'
 import Articles from './components/editor/articles'
 import Settings from './layout/pages/dash/settings'
+import ChatWidget from './components/ui/ChatWidget'
 
 function App() {
 
@@ -70,7 +71,7 @@ function App() {
               </ProtectedRoutes>
             } />
           </Routes>
-
+          <ChatWidget />
         </AuthProvider>
       </Router>
     </>

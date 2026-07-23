@@ -70,6 +70,7 @@ class OpenRouterClient:
         self,
         api_key: str,
         embedding_model: str = "nvidia/nemotron-3-embed-1b:free",
+        generation_model: str = "google/gemma-4-26b-a4b-it:free",
         embedding_dimension: int = 2048,
         batch_size: int = 50,
         max_retries: int = 3,
@@ -83,6 +84,7 @@ class OpenRouterClient:
 
         self.api_key             = api_key
         self.embedding_model     = embedding_model
+        self.generation_model    = generation_model
         self.embedding_dimension = embedding_dimension
         self.batch_size          = batch_size
         self.max_retries         = max_retries
@@ -90,8 +92,9 @@ class OpenRouterClient:
 
         logger.info(
             "OpenRouterClient initialised: embedding_model=%s "
-            "batch_size=%d dimension=%d",
+            "generation_model=%s batch_size=%d dimension=%d",
             self.embedding_model,
+            self.generation_model,
             self.batch_size,
             self.embedding_dimension,
         )
@@ -160,6 +163,51 @@ class OpenRouterClient:
         logger.debug("embed_query: text_len=%d", len(query_text))
         vectors = self._embed_batch_with_retry([query_text.strip()])
         return vectors[0]
+
+    def generate_response(
+        self,
+        prompt: str,
+        system_instruction: Optional[str] = None,
+    ) -> str:
+        """
+        Generate a natural-language response using the configured OpenRouter model.
+
+        Args:
+            prompt:             User-facing prompt / context block.
+            system_instruction: Optional system-level behavioural instruction.
+
+        Returns:
+            Generated text string.
+
+        Raises:
+            GeminiApiError, GeminiTimeoutError, GeminiRateLimitError.
+        """
+        last_exc: Optional[Exception] = None
+        delay = 1.0
+
+        for attempt in range(1, self.max_retries + 1):
+            try:
+                return self._call_generate_api(prompt, system_instruction)
+            except GeminiRateLimitError as exc:
+                last_exc = exc
+                logger.warning(
+                    "generate_response: rate limit on attempt %d/%d – sleeping %.1fs",
+                    attempt, self.max_retries, delay,
+                )
+                time.sleep(delay)
+                delay *= 2
+            except GeminiTimeoutError as exc:
+                last_exc = exc
+                logger.warning(
+                    "generate_response: timeout on attempt %d/%d – sleeping %.1fs",
+                    attempt, self.max_retries, delay,
+                )
+                time.sleep(delay)
+                delay *= 2
+            except GeminiApiError:
+                raise
+
+        raise last_exc or GeminiApiError("All retry attempts exhausted.")
 
     def health_check(self) -> dict:
         """
@@ -327,3 +375,54 @@ class OpenRouterClient:
                 )
 
         return vectors
+
+    def _call_generate_api(self, prompt: str, system_instruction: Optional[str] = None) -> str:
+        """
+        Single generation API call to the OpenRouter chat completions REST endpoint.
+        """
+        url = "https://openrouter.ai/api/v1/chat/completions"
+        headers = {
+            "Authorization": f"Bearer {self.api_key}",
+            "Content-Type": "application/json",
+        }
+        
+        messages = []
+        if system_instruction:
+            messages.append({"role": "system", "content": system_instruction})
+        messages.append({"role": "user", "content": prompt})
+
+        payload = {
+            "model": self.generation_model,
+            "messages": messages,
+        }
+
+        try:
+            response = requests.post(
+                url,
+                headers=headers,
+                data=json.dumps(payload),
+                timeout=self.timeout,
+            )
+        except requests.exceptions.Timeout as exc:
+            raise GeminiTimeoutError(f"OpenRouter generate timeout: {exc}") from exc
+        except requests.exceptions.ConnectionError as exc:
+            raise GeminiApiError(f"OpenRouter generate connection error: {exc}") from exc
+
+        if response.status_code == 429:
+            raise GeminiRateLimitError(f"OpenRouter generation rate limit: {response.text}")
+        if response.status_code in (401, 403):
+            raise GeminiApiError(f"OpenRouter auth error: {response.text}")
+        if response.status_code >= 500:
+            raise GeminiTimeoutError(f"OpenRouter server error: {response.text}")
+        if response.status_code != 200:
+            raise GeminiApiError(f"OpenRouter generation error: {response.text}")
+
+        try:
+            data = response.json()
+        except ValueError as exc:
+            raise GeminiApiError(f"Invalid JSON from OpenRouter generation: {response.text[:200]}") from exc
+
+        if "choices" not in data or not data["choices"]:
+            raise GeminiApiError(f"No choices in OpenRouter generation response: {json.dumps(data)[:200]}")
+
+        return data["choices"][0]["message"].get("content", "")

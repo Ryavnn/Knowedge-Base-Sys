@@ -26,9 +26,10 @@ class Config:
     GEMINI_EMBEDDING_MODEL = os.environ.get("GEMINI_EMBEDDING_MODEL", "models/text-embedding-004")
     GEMINI_GENERATION_MODEL = os.environ.get("GEMINI_GENERATION_MODEL", "gemini-1.5-pro")
 
-    # OpenRouter API Configuration (used for embeddings via RAG pipeline)
+    # OpenRouter API Configuration (used for embeddings and generation via RAG pipeline)
     OPENROUTER_API_KEY = os.environ.get("OPENROUTER_API_KEY")
     OPENROUTER_EMBEDDING_MODEL = os.environ.get("OPENROUTER_EMBEDDING_MODEL", "nvidia/nemotron-3-embed-1b:free")
+    OPENROUTER_GENERATION_MODEL = os.environ.get("OPENROUTER_GENERATION_MODEL", "google/gemma-4-26b-a4b-it:free")
     
     # SMTP Configuration
     SMTP_HOST = os.environ.get("SMTP_HOST", "smtp.gmail.com")

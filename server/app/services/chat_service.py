@@ -13,6 +13,7 @@ from typing import Optional
 from flask import current_app
 
 from app.services.rag_service import RAGService
+from app.services.openrouter_client import OpenRouterClient
 
 logger = logging.getLogger(__name__)
 
@@ -121,14 +122,62 @@ class ChatService:
                 "session_id": session_id,
             }
 
-        # For now, return the assembled context as the answer.
-        # When Gemini generation is enabled, this will be replaced with LLM-generated answers.
+        # Generate response using OpenRouter
+        api_key = current_app.config.get("OPENROUTER_API_KEY")
+        generation_model = current_app.config.get("OPENROUTER_GENERATION_MODEL", "google/gemma-4-26b-a4b-it:free")
+        
         mode = "guided" if is_procedural else "plain"
+        answer_text = context # fallback
+        steps = []
+        
+        if api_key:
+            try:
+                client = OpenRouterClient(api_key=api_key, generation_model=generation_model)
+                if is_procedural:
+                    system_instruction = (
+                        "You are a helpful knowledge base assistant. Answer the user's question based ONLY on the provided context.\n"
+                        "Since this is a procedural query, break down the instructions into a strict JSON array of strings, where each string is one step.\n"
+                        "Output ONLY the JSON array. Example: [\"Step 1\", \"Step 2\"]"
+                    )
+                else:
+                    system_instruction = (
+                        "You are a helpful knowledge base assistant. Answer the user's question based ONLY on the provided context."
+                    )
+                    
+                prompt = f"Context:\n{context}\n\nUser Question:\n{parsed['query']}\n\nPlease provide a helpful answer."
+                raw_response = client.generate_response(prompt=prompt, system_instruction=system_instruction)
+                
+                if is_procedural:
+                    try:
+                        import json
+                        import re
+                        match = re.search(r'\[.*\]', raw_response, re.DOTALL)
+                        if match:
+                            steps = json.loads(match.group(0))
+                        else:
+                            steps = json.loads(raw_response)
+                        answer_text = "Here is the step-by-step process:"
+                    except Exception as e:
+                        logger.error("[ChatService] Failed to parse steps JSON: %s. Raw: %s", e, raw_response)
+                        answer_text = raw_response
+                        mode = "plain" # fallback to plain if parsing fails
+                else:
+                    answer_text = raw_response
+                    
+            except Exception as e:
+                logger.error("[ChatService] Generation failed: %s", e)
+                # Instead of dumping raw HTML context, provide a clean fallback message
+                answer_text = (
+                    "I found some relevant information in the knowledge base, but I'm currently having trouble "
+                    "connecting to the AI model to summarize it for you. Please check the linked articles or try again later."
+                )
+                mode = "plain"
+                steps = []
 
         return {
-            "answer": context,
+            "answer": answer_text,
             "mode": mode,
-            "steps": [],
+            "steps": steps,
             "sources": sources,
             "session_id": session_id,
         }
