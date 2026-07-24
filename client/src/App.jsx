@@ -52,6 +52,10 @@ function App() {
                 </ProtectedRoutes>
               }
             >
+              <Route
+                index
+                element={<Navigate to="/admin-dash/admin-preview" replace />}
+              />
               <Route path="admin-preview" element={<Dashboard />} />
               <Route path="editors-tab" element={<Editors />} />
               <Route path="articles-tab" element={<ArticlesAdmin />} />

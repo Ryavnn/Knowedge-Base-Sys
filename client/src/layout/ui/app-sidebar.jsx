@@ -45,12 +45,9 @@ const AppSidebar = ({ data, categories = [], articles = [], products = [], selec
   return (
     <Sidebar className="h-screen border-r">
       <SidebarHeader className="flex flex-col gap-4 p-4 pb-0">
-        <div className="flex flex-row items-center gap-3">
-            <div className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm shrink-0 font-bold">
-            <Activity className="size-5" />
-            </div>
-            <h1 className="text-2xl font-bold text-foreground truncate tracking-tight">
-            Knowledge<span className="text-primary">Base</span>
+        <div className="flex flex-row items-center px-1">
+            <h1 className="text-3xl font-bold text-foreground">
+              tib<span className="text-red-700">ER</span>bu
             </h1>
         </div>
       </SidebarHeader>

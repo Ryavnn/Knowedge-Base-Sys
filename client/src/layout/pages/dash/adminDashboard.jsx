@@ -19,7 +19,7 @@ const adminSidebarData = [
         icon: User,
       },
       {
-        title: "Pending Reviews",
+        title: "Articles",
         url: "/admin-dash/articles-tab",
         icon: Clock,
       },
@@ -29,9 +29,9 @@ const adminSidebarData = [
         icon: Toolbox,
       },
       {
-        title: "Feedback & Reviews",
+        title: "Reviews & Feedback",
         url: "/admin-dash/reviews&feedback",
-        icon: Toolbox,
+        icon: Clock,
       },
     ],
   },
