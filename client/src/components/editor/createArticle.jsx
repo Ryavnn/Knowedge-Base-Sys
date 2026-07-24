@@ -13,7 +13,7 @@ const CreateArticle = () => {
   const [createdArticleId, setCreatedArticleId] = useState(null);
   const [savedStatus, setSavedStatus] = useState(null); // 'draft' | 'submitted'
 
-  const handleSave = async ({ title, summary, content, articleType }) => {
+  const handleSave = async ({ title, summary, content, articleType, productId }) => {
     setError(null);
     if (!title) return setError("Please enter a title before saving.");
     if (!content || content === "<p></p>")
@@ -26,6 +26,7 @@ const CreateArticle = () => {
         content,
         article_type: articleType,
         summary,
+        product_id: productId,
       });
       setCreatedArticleId(result.id);
       setSavedStatus("draft");
@@ -36,7 +37,7 @@ const CreateArticle = () => {
     }
   };
 
-  const handleSubmit = async ({ title, summary, content, articleType }) => {
+  const handleSubmit = async ({ title, summary, content, articleType, productId }) => {
     setError(null);
     // If not yet saved, create first then submit
     let articleId = createdArticleId;
@@ -51,6 +52,7 @@ const CreateArticle = () => {
           content,
           article_type: articleType,
           summary,
+          product_id: productId,
         });
         articleId = result.id;
         setCreatedArticleId(result.id);

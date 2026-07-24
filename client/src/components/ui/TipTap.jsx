@@ -27,6 +27,7 @@ import {
   Type,
   ImageIcon,
   FileText,
+  Package,
 } from "lucide-react";
 
 const ResizableImageComponent = (props) => {
@@ -190,6 +191,7 @@ const Tiptap = ({
   isSaving = false,
   isSubmitting = false,
   uploadError = null,
+  initialProductId = "",
 }) => {
   const [title, setTitle] = useState(initialTitle);
   const [summary, setSummary] = useState(initialSummary);
@@ -197,6 +199,24 @@ const Tiptap = ({
   const fileInputRef = useRef(null);
   const [uploading, setUploading] = useState(false);
   const [imageError, setImageError] = useState(null);
+  const [products, setProducts] = useState([]);
+  const [productId, setProductId] = useState(initialProductId);
+
+  useEffect(() => {
+    const fetchProducts = async () => {
+      try {
+        const res = await fetch("http://127.0.0.1:5000/api/v1/products");
+        const data = await res.json();
+        setProducts(data);
+        if (data.length > 0 && !initialProductId) {
+          setProductId(data[0].id);
+        }
+      } catch (err) {
+        console.error("Error fetching products:", err);
+      }
+    };
+    fetchProducts();
+  }, [initialProductId]);
 
   const editor = useEditor({
     extensions: [StarterKit, ResizableImage],
@@ -223,6 +243,10 @@ const Tiptap = ({
   }, [initialArticleType]);
 
   useEffect(() => {
+    if (initialProductId) setProductId(initialProductId);
+  }, [initialProductId]);
+
+  useEffect(() => {
     if (editor && initialContent && editor.isEmpty) {
       editor.commands.setContent(initialContent);
     }
@@ -235,6 +259,7 @@ const Tiptap = ({
     summary: summary.trim(),
     content: editor ? editor.getHTML() : "",
     articleType,
+    productId,
   });
 
   const handleImageUpload = async (e) => {
@@ -302,18 +327,35 @@ const Tiptap = ({
 
           {/* Row 2: Type selector + action buttons */}
           <div className="flex items-center justify-between gap-4 flex-wrap">
-            <div className="flex items-center gap-2">
-              <FileText className="w-3.5 h-3.5 text-muted-foreground" />
-              <select
-                value={articleType}
-                onChange={(e) => setArticleType(e.target.value)}
-                className="bg-card border border-border text-foreground text-sm font-semibold rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-primary/20 cursor-pointer shadow-xs"
-              >
-                <option value="sop">SOP (Standard Operating Procedure)</option>
-                <option value="guide">Guide / Tutorial</option>
-                <option value="faq">FAQ</option>
-                <option value="product">Product Documentation</option>
-              </select>
+            <div className="flex items-center gap-4 flex-wrap">
+                <div className="flex items-center gap-2">
+                  <FileText className="w-3.5 h-3.5 text-muted-foreground" />
+                  <select
+                    value={articleType}
+                    onChange={(e) => setArticleType(e.target.value)}
+                    className="bg-card border border-border text-foreground text-sm font-semibold rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-primary/20 cursor-pointer shadow-xs"
+                  >
+                    <option value="sop">SOP (Standard Operating Procedure)</option>
+                    <option value="guide">Guide / Tutorial</option>
+                    <option value="faq">FAQ</option>
+                    <option value="product">Product Documentation</option>
+                  </select>
+                </div>
+                
+                <div className="flex items-center gap-2">
+                  <Package className="w-3.5 h-3.5 text-muted-foreground" />
+                  <select
+                    value={productId}
+                    onChange={(e) => setProductId(e.target.value)}
+                    className="bg-card border border-border text-foreground text-sm font-semibold rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-primary/20 cursor-pointer shadow-xs"
+                    required
+                  >
+                    <option value="" disabled>Select Product</option>
+                    {products.map((p) => (
+                      <option key={p.id} value={p.id}>{p.name}</option>
+                    ))}
+                  </select>
+                </div>
             </div>
 
             {/* Save / Submit buttons — live here so they can read title & content */}
