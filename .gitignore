@@ -11,7 +11,8 @@ __pycache__/
 dist/
 build/
 .eggs/
-
+server/api-test.py
+server/gemma-test.py
 # Virtual environments
 server/env/
 venv/
