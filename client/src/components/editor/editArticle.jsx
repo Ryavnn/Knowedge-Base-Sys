@@ -34,11 +34,11 @@ const EditArticle = () => {
       .catch((err) => setLoadError(err.message));
   }, [slug]);
 
-  const handleSave = async ({ title, summary, content, articleType, productId }) => {
+  const handleSave = async ({ title, summary, content, articleType, productId, categoryId }) => {
     setActionError(null);
     setIsSaving(true);
     try {
-      await updateArticle(articleId, { title, summary, content, article_type: articleType, product_id: productId });
+      await updateArticle(articleId, { title, summary, content, article_type: articleType, product_id: productId, category_id: categoryId });
       setSavedStatus("draft");
     } catch (err) {
       setActionError(err.message);
@@ -47,12 +47,12 @@ const EditArticle = () => {
     }
   };
 
-  const handleSubmit = async ({ title, summary, content, articleType, productId }) => {
+  const handleSubmit = async ({ title, summary, content, articleType, productId, categoryId }) => {
     setActionError(null);
     setIsSubmitting(true);
     try {
       // Save latest changes first, then submit
-      await updateArticle(articleId, { title, summary, content, article_type: articleType, product_id: productId });
+      await updateArticle(articleId, { title, summary, content, article_type: articleType, product_id: productId, category_id: categoryId });
       await submitArticle(articleId);
       setSavedStatus("submitted");
       setTimeout(() => navigate("/editor-dash/articles"), 1200);
@@ -100,6 +100,7 @@ const EditArticle = () => {
         initialContent={article.content}
         initialArticleType={article.article_type}
         initialProductId={article.product_id}
+        initialCategoryId={article.category_id}
         onSave={handleSave}
         onSubmit={handleSubmit}
         isSaving={isSaving}

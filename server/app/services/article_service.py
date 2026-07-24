@@ -58,6 +58,7 @@ class ArticleService:
         content: str,
         article_type: str,
         product_id: str,
+        category_id: str,
         summary: Optional[str],
         author: User,
     ) -> dict:
@@ -82,6 +83,8 @@ class ArticleService:
             raise ValidationError("article_type is required.")
         if not product_id:
             raise ValidationError("product_id is required.")
+        if not category_id:
+            raise ValidationError("category_id is required.")
         if article_type not in _VALID_ARTICLE_TYPES:
             raise ValidationError(
                 f"Invalid article_type '{article_type}'. "
@@ -97,6 +100,7 @@ class ArticleService:
             summary=summary.strip() if summary else None,
             article_type=ArticleType(article_type),
             product_id=product_id,
+            category_id=category_id,
             status=ArticleStatus.DRAFT,
             author_id=author.id,
             version=1,
@@ -148,6 +152,7 @@ class ArticleService:
         content: Optional[str] = None,
         article_type: Optional[str] = None,
         product_id: Optional[str] = None,
+        category_id: Optional[str] = None,
         change_summary: Optional[str] = None,
     ) -> dict:
         """
@@ -167,7 +172,7 @@ class ArticleService:
         _assert_owns_or_admin(article, current_user)
 
         # Validate at least one field is being changed
-        if title is None and summary is None and content is None and article_type is None and product_id is None:
+        if title is None and summary is None and content is None and article_type is None and product_id is None and category_id is None:
             raise ValidationError(
                 "At least one field must be provided for update."
             )
@@ -204,6 +209,9 @@ class ArticleService:
             
         if product_id is not None:
             article.product_id = product_id
+
+        if category_id is not None:
+            article.category_id = category_id
 
         article.version += 1
 

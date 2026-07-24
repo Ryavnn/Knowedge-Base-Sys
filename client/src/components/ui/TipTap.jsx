@@ -28,6 +28,7 @@ import {
   ImageIcon,
   FileText,
   Package,
+  FolderTree,
 } from "lucide-react";
 
 const ResizableImageComponent = (props) => {
@@ -192,6 +193,7 @@ const Tiptap = ({
   isSubmitting = false,
   uploadError = null,
   initialProductId = "",
+  initialCategoryId = "",
 }) => {
   const [title, setTitle] = useState(initialTitle);
   const [summary, setSummary] = useState(initialSummary);
@@ -201,6 +203,8 @@ const Tiptap = ({
   const [imageError, setImageError] = useState(null);
   const [products, setProducts] = useState([]);
   const [productId, setProductId] = useState(initialProductId);
+  const [categories, setCategories] = useState([]);
+  const [categoryId, setCategoryId] = useState(initialCategoryId);
 
   useEffect(() => {
     const fetchProducts = async () => {
@@ -218,13 +222,35 @@ const Tiptap = ({
     fetchProducts();
   }, [initialProductId]);
 
+  useEffect(() => {
+    if (!productId) {
+      setCategories([]);
+      return;
+    }
+    const fetchCategories = async () => {
+      try {
+        const res = await fetch(`http://127.0.0.1:5000/api/v1/categories?product_id=${productId}`);
+        const data = await res.json();
+        setCategories(data);
+        if (data.length > 0 && !initialCategoryId) {
+          setCategoryId(data[0].id);
+        } else if (data.length === 0) {
+          setCategoryId("");
+        }
+      } catch (err) {
+        console.error("Error fetching categories:", err);
+      }
+    };
+    fetchCategories();
+  }, [productId, initialCategoryId]);
+
   const editor = useEditor({
     extensions: [StarterKit, ResizableImage],
     content: initialContent || "",
     editorProps: {
       attributes: {
         class:
-          "prose dark:prose-invert max-w-none min-h-[400px] p-6 focus:outline-none bg-background rounded-b-xl text-foreground text-base leading-relaxed",
+          "prose dark:prose-invert max-w-none min-h-[400px] py-6 focus:outline-none text-foreground text-base leading-relaxed pb-40",
       },
     },
   });
@@ -247,6 +273,10 @@ const Tiptap = ({
   }, [initialProductId]);
 
   useEffect(() => {
+    if (initialCategoryId) setCategoryId(initialCategoryId);
+  }, [initialCategoryId]);
+
+  useEffect(() => {
     if (editor && initialContent && editor.isEmpty) {
       editor.commands.setContent(initialContent);
     }
@@ -260,6 +290,7 @@ const Tiptap = ({
     content: editor ? editor.getHTML() : "",
     articleType,
     productId,
+    categoryId,
   });
 
   const handleImageUpload = async (e) => {
@@ -286,7 +317,7 @@ const Tiptap = ({
 
   return (
     <EditorContext.Provider value={providerValue}>
-      <div className="w-full border border-border rounded-xl shadow-sm bg-card overflow-hidden focus-within:border-primary/50 focus-within:ring-2 focus-within:ring-primary/15 transition-all flex flex-col max-h-[700px]">
+      <div className="w-full flex flex-col transition-all">
 
         {/* Error banners */}
         {(uploadError || imageError) && (
@@ -295,19 +326,19 @@ const Tiptap = ({
           </div>
         )}
         {/* Article Title, Type & Action Buttons Header */}
-        <div className="p-4 border-b border-border bg-muted/20 shrink-0 flex flex-col gap-3">
+        <div className="py-6 shrink-0 flex flex-col gap-5">
           {/* Row 1: Title */}
           <div>
             <div className="flex items-center gap-2 mb-1 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
               <Type className="w-3.5 h-3.5" />
               <span>Article Title</span>
             </div>
-            <input
+              <input
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Article Title"
-              className="w-full text-2xl font-bold bg-transparent border-none outline-none placeholder:text-muted-foreground/40 text-foreground"
+              className="w-full text-4xl md:text-5xl font-bold bg-transparent border-none outline-none placeholder:text-muted-foreground/30 text-foreground"
             />
           </div>
 
@@ -321,7 +352,7 @@ const Tiptap = ({
               onChange={(e) => setSummary(e.target.value)}
               placeholder="Short description shown on article cards…"
               rows={2}
-              className="w-full text-sm bg-transparent border-none outline-none placeholder:text-muted-foreground/40 text-foreground resize-none leading-relaxed"
+              className="w-full text-base bg-transparent border-none outline-none placeholder:text-muted-foreground/40 text-foreground resize-none leading-relaxed"
             />
           </div>
 
@@ -356,6 +387,21 @@ const Tiptap = ({
                     ))}
                   </select>
                 </div>
+
+                <div className="flex items-center gap-2">
+                  <FolderTree className="w-3.5 h-3.5 text-muted-foreground" />
+                  <select
+                    value={categoryId}
+                    onChange={(e) => setCategoryId(e.target.value)}
+                    className="bg-card border border-border text-foreground text-sm font-semibold rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-primary/20 cursor-pointer shadow-xs"
+                    required
+                  >
+                    <option value="" disabled>Select Category</option>
+                    {categories.map((c) => (
+                      <option key={c.id} value={c.id}>{c.name}</option>
+                    ))}
+                  </select>
+                </div>
             </div>
 
             {/* Save / Submit buttons — live here so they can read title & content */}
@@ -387,7 +433,7 @@ const Tiptap = ({
         </div>
 
         {/* Editor Fixed Sticky Toolbar */}
-        <div className="sticky top-0 z-20 flex flex-wrap items-center gap-1 p-2 border-b border-border bg-card/95 backdrop-blur-md shadow-xs shrink-0">
+        <div className="sticky top-0 z-20 flex flex-wrap items-center gap-1 py-2 bg-background/95 backdrop-blur-md shrink-0 border-b border-border/40 mb-2">
           <div className="flex items-center gap-0.5">
             <ToolbarButton
               onClick={() => editor.chain().focus().toggleBold().run()}

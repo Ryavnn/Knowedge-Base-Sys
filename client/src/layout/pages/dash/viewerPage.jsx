@@ -60,47 +60,21 @@ const ViewerPage = () => {
     fetchContent();
   }, [selectedProduct]);
 
-  const sidebarData = categories.map(cat => {
-    const catArticles = articles.filter(a => a.category_id === cat.id);
-    return {
-      title: cat.name,
-      items: catArticles.map(a => ({
-        title: a.title,
-        url: `?slug=${a.slug}`,
-      }))
-    };
-  });
-  
-  // Articles without category
-  const uncategorized = articles.filter(a => !a.category_id);
-  if (uncategorized.length > 0) {
-      sidebarData.push({
-          title: "Uncategorized",
-          items: uncategorized.map(a => ({
-              title: a.title,
-              url: `?slug=${a.slug}`
-          }))
-      });
-  }
-  
-  const finalSidebarData = [
-    {
-      title: "Overview",
-      items: [
-        {
-          title: "Product Overview",
-          url: `?product_overview=${selectedProduct?.id}`,
-        }
-      ]
-    },
-    ...sidebarData
-  ];
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  // Auto-route to first article if no slug is provided
+  useEffect(() => {
+    if (!searchParams.get("slug") && articles.length > 0) {
+      setSearchParams({ slug: articles[0].slug }, { replace: true });
+    }
+  }, [articles, searchParams, setSearchParams]);
 
   return (
     <div>
       <SidebarProvider>
         <AppSidebar 
-          data={finalSidebarData} 
+          categories={categories}
+          articles={articles}
           products={products}
           selectedProduct={selectedProduct}
           onSelectProduct={setSelectedProduct}
@@ -116,7 +90,7 @@ const ViewerPage = () => {
             <DynamicBreadcrumb />
           </header>
           <div className="flex w-full">
-            <MainContent selectedProduct={selectedProduct} categories={categories} articles={articles} />
+            <ArticleDisplay />
           </div>
         </SidebarInset>
       </SidebarProvider>
@@ -124,53 +98,6 @@ const ViewerPage = () => {
   );
 };
 
-const MainContent = ({ selectedProduct, categories, articles }) => {
-  const [searchParams] = useSearchParams();
-  if (searchParams.get("product_overview") || !searchParams.get("slug")) {
-    return (
-      <div className="p-8 w-full max-w-5xl mx-auto animate-in fade-in duration-500">
-        <div className="flex items-center gap-4 mb-8">
-            <div className="h-16 w-16 bg-primary/10 rounded-2xl flex items-center justify-center">
-                <span className="text-3xl font-bold text-primary">{selectedProduct?.name?.charAt(0)}</span>
-            </div>
-            <div>
-                <h1 className="text-4xl font-extrabold tracking-tight text-foreground">{selectedProduct?.name}</h1>
-                <p className="text-lg text-muted-foreground mt-2">{selectedProduct?.description || "Welcome to the official documentation."}</p>
-            </div>
-        </div>
-        
-        <Separator className="my-8" />
-        
-        <h2 className="text-2xl font-bold mb-6 tracking-tight">Modules & Categories</h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {categories.map(cat => {
-            const catArticles = articles.filter(a => a.category_id === cat.id);
-            return (
-                <div key={cat.id} className="p-6 border bg-card text-card-foreground rounded-2xl shadow-sm hover:shadow-md hover:border-primary/50 transition-all duration-300">
-                <h3 className="text-xl font-bold mb-3">{cat.name}</h3>
-                <p className="text-muted-foreground text-sm mb-6 line-clamp-2 min-h-[40px]">{cat.description || "No description provided."}</p>
-                
-                <div className="space-y-3">
-                    {catArticles.slice(0, 3).map(a => (
-                        <a key={a.id} href={`?slug=${a.slug}`} className="block text-sm text-primary hover:underline truncate">
-                            • {a.title}
-                        </a>
-                    ))}
-                    {catArticles.length > 3 && (
-                        <p className="text-xs text-muted-foreground pt-2">+{catArticles.length - 3} more articles</p>
-                    )}
-                    {catArticles.length === 0 && (
-                        <p className="text-xs text-muted-foreground italic">No articles yet</p>
-                    )}
-                </div>
-                </div>
-            )
-          })}
-        </div>
-      </div>
-    );
-  }
-  return <ArticleDisplay />;
-};
+
 
 export default ViewerPage;

@@ -67,6 +67,7 @@ def create_article():
         content=data.get("content"),
         article_type=data.get("article_type"),
         product_id=data.get("product_id"),
+        category_id=data.get("category_id"),
         summary=data.get("summary"),
         author=current_user,
     )
@@ -98,6 +99,7 @@ def update_article(article_id):
         content=data.get("content"),
         article_type=data.get("article_type"),
         product_id=data.get("product_id"),
+        category_id=data.get("category_id"),
         change_summary=data.get("change_summary"),
     )
     return jsonify(result), 200
