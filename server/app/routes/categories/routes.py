@@ -3,7 +3,8 @@ from app.extensions import db
 from app.models.category import Category
 from app.routes.categories import categories_bp
 
-@categories_bp.route("/", methods=["GET"])
+@categories_bp.route("", methods=["GET"], strict_slashes=False)
+@categories_bp.route("/", methods=["GET"], strict_slashes=False)
 def list_categories():
     product_id = request.args.get("product_id")
     query = Category.query
@@ -17,7 +18,8 @@ def get_category(category_id):
     category = Category.query.get_or_404(category_id)
     return jsonify(category.to_dict()), 200
 
-@categories_bp.route("/", methods=["POST"])
+@categories_bp.route("", methods=["POST"], strict_slashes=False)
+@categories_bp.route("/", methods=["POST"], strict_slashes=False)
 def create_category():
     data = request.get_json() or {}
     if not data.get("name") or not data.get("product_id"):
