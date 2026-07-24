@@ -1,5 +1,6 @@
 # ── Documentation (private) ──────────────────────────────────────────────────
 backend_architecture.md
+postman_test.md
 
 # ── Python ───────────────────────────────────────────────────────────────────
 __pycache__/
@@ -15,6 +16,7 @@ build/
 server/env/
 venv/
 .venv/
+
 
 # ── Environment / Secrets ─────────────────────────────────────────────────────
 .env
