@@ -3,7 +3,8 @@ from app.extensions import db
 from app.models.product import Product
 from app.routes.products import products_bp
 
-@products_bp.route("/", methods=["GET"])
+@products_bp.route("", methods=["GET"], strict_slashes=False)
+@products_bp.route("/", methods=["GET"], strict_slashes=False)
 def get_products():
     products = Product.query.order_by(Product.name).all()
     return jsonify([p.to_dict() for p in products]), 200
@@ -13,7 +14,8 @@ def get_product(product_id):
     product = Product.query.get_or_404(product_id)
     return jsonify(product.to_dict()), 200
 
-@products_bp.route("/", methods=["POST"])
+@products_bp.route("", methods=["POST"], strict_slashes=False)
+@products_bp.route("/", methods=["POST"], strict_slashes=False)
 def create_product():
     data = request.get_json() or {}
     if not data.get("name"):

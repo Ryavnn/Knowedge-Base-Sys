@@ -15,6 +15,11 @@ import Drafts from './components/editor/drafts'
 import Submisions from './components/editor/submisions'
 import Articles from './components/editor/articles'
 import Settings from './layout/pages/dash/settings'
+import Dashboard from './components/admin/layout/dashboard'
+import Editors from './components/admin/layout/editors'
+import ArticlesAdmin from './components/admin/layout/articles'
+import Products from './components/admin/layout/products'
+import Feedback from './components/admin/layout/feedback'
 import ChatWidget from './components/ui/ChatWidget'
 
 function App() {
@@ -31,7 +36,7 @@ function App() {
               path="/viewer-page"
               element={
                 <ProtectedRoutes>
-                  <RoleBasedRoute allowedRole="viewer">
+                  <RoleBasedRoute allowedRole={["viewer", "editor", "admin"]}>
                     <ViewerPage />
                   </RoleBasedRoute>
                 </ProtectedRoutes>
@@ -46,7 +51,13 @@ function App() {
                   </RoleBasedRoute>
                 </ProtectedRoutes>
               }
-            />
+            >
+              <Route path="admin-preview" element={<Dashboard />} />
+              <Route path="editors-tab" element={<Editors />} />
+              <Route path="articles-tab" element={<ArticlesAdmin />} />
+              <Route path="products-tab" element={<Products />} />
+              <Route path="reviews&feedback" element={<Feedback />} />
+            </Route>
             <Route
               path="/editor-dash"
               element={
@@ -57,7 +68,10 @@ function App() {
                 </ProtectedRoutes>
               }
             >
-              <Route index element={<Navigate to="/editor-dash/articles" replace />} />
+            <Route
+                index
+                element={<Navigate to="/editor-dash/articles" replace />}
+            />
               <Route path="create-article" element={<CreateArticle />} />
               <Route path="edit-article" element={<EditArticle />} />
               <Route path="reviews" element={<ArticleReviews />} />
@@ -65,11 +79,14 @@ function App() {
               <Route path="submissions" element={<Submisions />} />
               <Route path="articles" element={<Articles />} />
             </Route>
-            <Route path='/settings' element={
-              <ProtectedRoutes>
-                <Settings />
-              </ProtectedRoutes>
-            } />
+            <Route
+              path="/settings"
+              element={
+                <ProtectedRoutes>
+                  <Settings />
+                </ProtectedRoutes>
+              }
+            />
           </Routes>
           <ChatWidget />
         </AuthProvider>

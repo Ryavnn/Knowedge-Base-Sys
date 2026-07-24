@@ -12,6 +12,7 @@ import {
   FileText,
   Clock,
   Send,
+  Globe,
 } from "lucide-react";
 
 const editorSidebardata = [
@@ -38,6 +39,17 @@ const editorSidebardata = [
         title: "Submissions",
         url: "/editor-dash/submissions",
         icon: Send,
+      },
+    ],
+  },
+  {
+    title: "Public View",
+    url: "#",
+    items: [
+      {
+        title: "Knowledge Base",
+        url: "/viewer-page",
+        icon: Globe,
       },
     ],
   },
