@@ -1,0 +1,46 @@
+version: "3.9"
+
+services:
+  # ─── PostgreSQL + pgvector ──────────────────────────────────────────────────
+  db:
+    image: pgvector/pgvector:pg16
+    container_name: kb_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: admin
+      POSTGRES_DB: knowledge_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d knowledge_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ─── Flask API Server ────────────────────────────────────────────────────────
+  server:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: kb_server
+    restart: unless-stopped
+    env_file:
+      - ./server/.env
+    environment:
+      # Override DATABASE_URL so it points to the db service, not localhost
+      DATABASE_URL: postgresql://postgres:admin@db:5432/knowledge_db
+      FLASK_ENV: development
+    ports:
+      - "5000:5000"
+    volumes:
+      # Persist uploaded files outside the container
+      - ./server/uploads:/app/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
