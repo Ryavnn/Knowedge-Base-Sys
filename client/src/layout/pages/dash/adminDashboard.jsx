@@ -1,6 +1,6 @@
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
 import AppSidebar from "@/layout/ui/app-sidebar"
-import { Clock, User, Database, Toolbox,  } from "lucide-react";
+import { Database, User, Clock, Toolbox, MessageSquare } from "lucide-react";
 import { Outlet } from "react-router-dom";
 
 const adminSidebarData = [
@@ -31,7 +31,7 @@ const adminSidebarData = [
       {
         title: "Reviews & Feedback",
         url: "/admin-dash/reviews&feedback",
-        icon: Clock,
+        icon: MessageSquare,
       },
     ],
   },

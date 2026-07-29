@@ -10,3 +10,5 @@ from app.services.media_service import MediaService
 from app.services.chunk_service import ChunkService
 from app.services.embedding_service import EmbeddingService
 from app.services.indexing_service import IndexingService
+from app.services.feedback_service import FeedbackService
+from app.services.metrics_service import MetricsService

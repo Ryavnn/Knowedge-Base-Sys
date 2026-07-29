@@ -1,49 +1,73 @@
+import { useState, useEffect } from "react";
+import { Loader2 } from "lucide-react";
 import MetricsCard from "../metricsCard";
 import ArticleActivityChart from "../charts/articleActivityChart";
 import ArticleHealthChart from "../charts/articleHealthChart";
+import EditorPerformanceChart from "../charts/editorPerformanceChart";
 import RecentReviews from "../recentReviews";
-
-const metricData = [
-  {
-    title: "Total Articles",
-    value: 1248,
-    metric: "+12%",
-    description: "Total published articles",
-  },
-  {
-    title: "Needs Review",
-    value: 86,
-    metric: "7%",
-    description: "Articles pending review",
-  },
-  {
-    title: "Total Editors",
-    value: 42,
-    metric: "+5",
-    description: "Active content editors",
-  },
-  {
-    title: "Total Users",
-    value: 5830,
-    metric: "+18%",
-    description: "Registered system users",
-  },
-  {
-    title: "Stale Articles",
-    value: 134,
-    metric: "11%",
-    description: "Articles requiring updates",
-  },
-];
+import { getMetricsOverview } from "@/services/feedbackServices";
 
 const Dashboard = () => {
+  const [metrics, setMetrics] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const load = async () => {
+      try {
+        const data = await getMetricsOverview();
+        setMetrics(data);
+      } catch {
+        // Non-fatal — MetricsCard degrades gracefully
+      } finally {
+        setLoading(false);
+      }
+    };
+    load();
+  }, []);
+
+  const metricData = metrics
+    ? [
+        {
+          title: "Total Articles",
+          value: metrics.total_articles ?? 0,
+          description: "Across all statuses",
+        },
+        {
+          title: "Needs Review",
+          value: metrics.pending_review ?? 0,
+          description: "Articles pending admin review",
+        },
+        {
+          title: "Total Editors",
+          value: metrics.total_editors ?? 0,
+          description: "Active content editors",
+        },
+        {
+          title: "Total Users",
+          value: metrics.total_users ?? 0,
+          description: "Registered system users",
+        },
+        {
+          title: "Stale Articles",
+          value: metrics.stale_articles ?? 0,
+          description: "Articles >180 days without review",
+        },
+      ]
+    : Array(5).fill({ title: "Loading…", value: "—", description: "" });
+
   return (
     <div className="p-6 space-y-6 w-full max-w-[1600px] mx-auto">
-      {/* Top Metrics Cards Row */}
-      <MetricsCard data={metricData} />
+      {/* Top Metrics Cards */}
+      {loading ? (
+        <div className="flex items-center gap-2 text-muted-foreground text-sm">
+          <Loader2 className="size-4 animate-spin" /> Loading metrics…
+        </div>
+      ) : (
+        <MetricsCard data={metricData} />
+      )}
 
-      {/* Analytics Charts Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 w-full items-stretch">
+      {/* Row 1: Activity (2/3) + Health donut (1/3) */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
         <div className="lg:col-span-2 flex">
           <ArticleActivityChart />
         </div>
@@ -52,7 +76,10 @@ const Dashboard = () => {
         </div>
       </div>
 
-      {/* Recent Reviews & Feedback Section */}
+      {/* Row 2: Editor performance (full width) */}
+      <EditorPerformanceChart />
+
+      {/* Row 3: Recent Reviews & Feedback */}
       <RecentReviews />
     </div>
   );

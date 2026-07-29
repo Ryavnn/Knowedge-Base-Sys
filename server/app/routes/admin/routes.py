@@ -104,34 +104,141 @@ def deactivate_api_key(id):
     return jsonify({"message": "Not implemented yet"}), 501
 
 
-# ─── Metrics (not yet implemented) ──────────────────────────────────────────
+# ─── Metrics ───────────────────────────────────────────────────────────────
 
 @admin_bp.route("/metrics/overview", methods=["GET"])
 @admin_required
 def metrics_overview():
-    """System-wide dashboard metrics."""
-    return jsonify({"message": "Not implemented yet"}), 501
+    """
+    System-wide dashboard overview metrics.
+
+    Returns counts for articles (by status), users, editors,
+    viewer feedback stats (total, avg rating, helpful %), stale
+    article count, and editorial review count.
+
+    Response 200:
+        {
+          total_articles, published, pending_review, drafts,
+          rejected, archived, total_users, total_editors,
+          total_feedback, avg_rating, helpful_pct,
+          stale_articles, editorial_reviews
+        }
+    """
+    from app.services.metrics_service import MetricsService
+    data = MetricsService.get_overview()
+    return jsonify(data), 200
 
 
-@admin_bp.route("/metrics/search-trends", methods=["GET"])
+@admin_bp.route("/metrics/activity", methods=["GET"])
 @admin_required
-def metrics_search_trends():
-    """Top queries and zero-result queries."""
-    return jsonify({"message": "Not implemented yet"}), 501
+def metrics_activity():
+    """
+    Article pipeline activity over time (monthly buckets).
+
+    Query params:
+        months  – number of past months to include (default 6, max 24)
+
+    Response 200:
+        [ { month: "YYYY-MM", published: N, pending: N, drafts: N }, ... ]
+    """
+    from app.services.metrics_service import MetricsService
+    try:
+        months = int(request.args.get("months", 6))
+    except (ValueError, TypeError):
+        months = 6
+    data = MetricsService.get_activity_over_time(months=months)
+    return jsonify(data), 200
+
+
+@admin_bp.route("/metrics/content-health", methods=["GET"])
+@admin_required
+def metrics_content_health():
+    """
+    Content health distribution (status breakdown + stale count).
+
+    Response 200:
+        { total, distribution: [ { status, count, percentage } ], stale_articles }
+    """
+    from app.services.metrics_service import MetricsService
+    data = MetricsService.get_content_health()
+    return jsonify(data), 200
 
 
 @admin_bp.route("/metrics/feedback", methods=["GET"])
 @admin_required
 def metrics_feedback():
-    """Aggregated feedback and ratings."""
-    return jsonify({"message": "Not implemented yet"}), 501
+    """
+    Aggregated viewer feedback and editorial review statistics.
+
+    Response 200:
+        {
+          total_feedback, helpful_count, unhelpful_count, helpful_pct,
+          avg_rating, rating_distribution,
+          editorial_reviews, approval_count, rejection_count, changes_requested,
+          top_rated_articles: [ { article_id, title, avg_rating, feedback_count } ],
+          recent_feedback: [ ... ]
+        }
+    """
+    from app.services.metrics_service import MetricsService
+    data = MetricsService.get_feedback_metrics()
+    return jsonify(data), 200
 
 
 @admin_bp.route("/metrics/stale", methods=["GET"])
 @admin_required
 def metrics_stale():
-    """List all articles past 180-day review deadline."""
-    return jsonify({"message": "Not implemented yet"}), 501
+    """
+    List all published articles past their 180-day review deadline.
+
+    Query params:
+        days  – override stale threshold (default 180)
+
+    Response 200:
+        { threshold_days, total, articles: [ { id, title, slug, days_since_review, ... } ] }
+    """
+    from app.services.metrics_service import MetricsService
+    try:
+        days = int(request.args.get("days", 180))
+    except (ValueError, TypeError):
+        days = 180
+    data = MetricsService.get_stale_articles(threshold_days=days)
+    return jsonify(data), 200
+
+
+@admin_bp.route("/metrics/editors", methods=["GET"])
+@admin_required
+def metrics_editors():
+    """
+    Return performance metrics for all editors (leaderboard view).
+
+    Response 200:
+        [ { editor_id, full_name, total_articles, published_count,
+            total_feedback, helpful_pct, avg_rating }, ... ]
+    """
+    from app.services.metrics_service import MetricsService
+    data = MetricsService.get_all_editor_metrics()
+    return jsonify(data), 200
+
+
+@admin_bp.route("/metrics/editors/<uuid:editor_id>", methods=["GET"])
+@admin_required
+def metrics_editor_detail(editor_id):
+    """
+    Return detailed performance metrics for a specific editor.
+
+    Response 200:
+        { editor, total_articles, article_counts, total_feedback,
+          helpful_pct, avg_rating, recent_reviews, published_articles }
+    """
+    from app.services.metrics_service import MetricsService
+    from app.exceptions import ValidationError, NotFoundError
+    try:
+        data = MetricsService.get_editor_metrics(str(editor_id))
+        return jsonify(data), 200
+    except NotFoundError as exc:
+        return jsonify({"message": str(exc)}), 404
+    except ValidationError as exc:
+        return jsonify({"message": str(exc)}), 400
 
 
 # ─── Embedding Index Control (Module 13) ───────────────────────────────────

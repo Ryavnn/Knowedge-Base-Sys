@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { Separator } from "@/components/ui/separator";
 import { Loader2, Calendar, User, Tag } from "lucide-react";
+import ArticleFeedbackPanel from "@/components/ui/ArticleFeedbackPanel";
 
 const ArticleDisplay = () => {
   const [searchParams] = useSearchParams();
@@ -130,12 +131,8 @@ const ArticleDisplay = () => {
         dangerouslySetInnerHTML={{ __html: article.content }}
       />
       
-      {/* End of article marker */}
-      <div className="mt-12 pt-8 border-t border-border/40 flex justify-center">
-        <div className="size-2 rounded-full bg-border/50 mx-1"></div>
-        <div className="size-2 rounded-full bg-border/50 mx-1"></div>
-        <div className="size-2 rounded-full bg-border/50 mx-1"></div>
-      </div>
+      {/* End of article — viewer feedback */}
+      <ArticleFeedbackPanel articleId={article.id} />
     </div>
   );
 };

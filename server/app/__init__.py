@@ -101,6 +101,7 @@ def create_app(config_name=None):
     from app.routes.admin import admin_bp
     from app.routes.editor import editor_bp
     from app.routes.products import products_bp
+    from app.routes.feedback import feedback_bp
     
     app.register_blueprint(auth_bp, url_prefix="/api/v1/auth")
     app.register_blueprint(articles_bp, url_prefix="/api/v1/articles")
@@ -111,6 +112,7 @@ def create_app(config_name=None):
     app.register_blueprint(admin_bp, url_prefix="/api/v1/admin")
     app.register_blueprint(editor_bp, url_prefix="/api/v1/editor")
     app.register_blueprint(products_bp)
+    app.register_blueprint(feedback_bp, url_prefix="/api/v1/feedback")
 
     # ── APScheduler: background embedding retry job (Module 13) ──────────
     if not app.config.get("TESTING"):

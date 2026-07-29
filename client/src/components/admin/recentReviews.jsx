@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
@@ -6,118 +6,108 @@ import {
   Clock,
   CheckCircle2,
   AlertCircle,
+  XCircle,
   ShieldCheck,
   ThumbsUp,
   ThumbsDown,
   MessageSquare,
   UserCheck,
-  User,
+  Loader2,
+  RefreshCw,
 } from "lucide-react";
+import { listFeedback, listEditorialReviews } from "@/services/feedbackServices";
 
-const adminEditorialReviews = [
-  {
-    id: "admin-1",
-    reviewer: "Sarah Jenkins",
-    role: "Super Admin",
-    avatarBg: "bg-indigo-500/15 text-indigo-600 dark:text-indigo-400",
-    articleTitle: "Getting Started with API Authentication",
-    status: "Approved for Publish",
-    statusType: "success",
-    rating: 5,
-    comment:
-      "Verified OAuth2 token refresh flows and security standards. Article is technically sound and ready for publishing.",
-    timeAgo: "25m ago",
+const outcomeConfig = {
+  approved: {
+    label: "Approved for Publish",
+    type: "success",
+    icon: CheckCircle2,
+    cls: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
   },
-  {
-    id: "admin-2",
-    reviewer: "Alex Rivera",
-    role: "Content Admin",
-    avatarBg: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400",
-    articleTitle: "Deploying Microservices on Kubernetes",
-    status: "Changes Requested",
-    statusType: "warning",
-    rating: 3,
-    comment:
-      "Great step-by-step guide, but section 3 must update Helm chart syntax to v1.28 before approval.",
-    timeAgo: "2h ago",
+  rejected: {
+    label: "Rejected",
+    type: "error",
+    icon: XCircle,
+    cls: "bg-rose-500/10 text-rose-600 dark:text-rose-400",
   },
-  {
-    id: "admin-3",
-    reviewer: "Marcus Vance",
-    role: "Editor Admin",
-    avatarBg: "bg-amber-500/15 text-amber-600 dark:text-amber-400",
-    articleTitle: "Database Migration Best Practices",
-    status: "Approved for Publish",
-    statusType: "success",
-    rating: 5,
-    comment:
-      "Zero-downtime migration strategy is thorough and well-explained. Approved.",
-    timeAgo: "5h ago",
+  changes_requested: {
+    label: "Changes Requested",
+    type: "warning",
+    icon: AlertCircle,
+    cls: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
   },
+};
+
+const bgColors = [
+  "bg-indigo-500/15 text-indigo-600 dark:text-indigo-400",
+  "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400",
+  "bg-amber-500/15 text-amber-600 dark:text-amber-400",
+  "bg-rose-500/15 text-rose-600 dark:text-rose-400",
+  "bg-cyan-500/15 text-cyan-600 dark:text-cyan-400",
+  "bg-purple-500/15 text-purple-600 dark:text-purple-400",
 ];
 
-const viewerHelpfulnessFeedback = [
-  {
-    id: "viewer-1",
-    viewer: "John D.",
-    viewerType: "Verified Viewer",
-    avatarBg: "bg-purple-500/15 text-purple-600 dark:text-purple-400",
-    articleTitle: "Troubleshooting SSO Login Timeouts",
-    isHelpful: true,
-    rating: 5,
-    feedbackText:
-      "This step-by-step fix resolved our production timeout issue in under 10 minutes. Extremely helpful!",
-    timeAgo: "15m ago",
-  },
-  {
-    id: "viewer-2",
-    viewer: "Anonymous Reader",
-    viewerType: "Guest Reader",
-    avatarBg: "bg-slate-500/15 text-slate-600 dark:text-slate-400",
-    articleTitle: "Setting up Webhooks Signature Verification",
-    isHelpful: false,
-    rating: 2,
-    feedbackText:
-      "The explanation is clear, but it lacks a complete Node.js code snippet for verifying payload signatures.",
-    timeAgo: "1h ago",
-  },
-  {
-    id: "viewer-3",
-    viewer: "Claire M.",
-    viewerType: "DevOps Engineer",
-    avatarBg: "bg-cyan-500/15 text-cyan-600 dark:text-cyan-400",
-    articleTitle: "Configuring TLS 1.3 Encryption Standards",
-    isHelpful: true,
-    rating: 5,
-    feedbackText:
-      "The clearest breakdown of modern cipher suites I've read. Saved our security team days of testing.",
-    timeAgo: "3h ago",
-  },
-  {
-    id: "viewer-4",
-    viewer: "Robert K.",
-    viewerType: "Developer",
-    avatarBg: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400",
-    articleTitle: "REST API Rate Limiting Best Practices",
-    isHelpful: true,
-    rating: 4,
-    feedbackText:
-      "Very practical Redis rate-limiter snippets. Worked straight out of the box.",
-    timeAgo: "6h ago",
-  },
-];
+const getAvatarBg = (name = "") => {
+  const code = name?.charCodeAt(0) || 0;
+  return bgColors[code % bgColors.length];
+};
+
+const formatTimeAgo = (dateString) => {
+  if (!dateString) return "—";
+  const diff = Math.floor((Date.now() - new Date(dateString)) / 1000);
+  if (diff < 60) return "Just now";
+  if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
+  if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
+  if (diff < 604800) return `${Math.floor(diff / 86400)}d ago`;
+  return new Date(dateString).toLocaleDateString();
+};
+
+const StarRow = ({ rating }) => (
+  <div className="flex items-center gap-0.5">
+    {[1, 2, 3, 4, 5].map((i) => (
+      <Star
+        key={i}
+        className={`size-3 ${
+          i <= (rating || 0)
+            ? "fill-amber-400 text-amber-400"
+            : "text-muted-foreground/25"
+        }`}
+      />
+    ))}
+  </div>
+);
 
 const RecentReviews = () => {
-  const [activeTab, setActiveTab] = useState("admin"); // 'admin' | 'viewer'
+  const [activeTab, setActiveTab] = useState("admin");
 
-  const currentCount =
-    activeTab === "admin"
-      ? adminEditorialReviews.length
-      : viewerHelpfulnessFeedback.length;
+  const [adminReviews, setAdminReviews] = useState([]);
+  const [viewerFeedback, setViewerFeedback] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
-  const viewMoreDestination =
+  const loadData = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const [reviewsData, feedbackData] = await Promise.all([
+        listEditorialReviews({ limit: 5 }),
+        listFeedback({ limit: 5 }),
+      ]);
+      setAdminReviews(reviewsData.reviews ?? []);
+      setViewerFeedback(feedbackData.feedback ?? []);
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => { loadData(); }, []);
+
+  const currentItems = activeTab === "admin" ? adminReviews : viewerFeedback;
+  const viewMoreUrl =
     activeTab === "admin"
-      ? "/admin-dash/articles-tab"
+      ? "/admin-dash/reviews&feedback"
       : "/admin-dash/reviews&feedback";
 
   return (
@@ -127,28 +117,38 @@ const RecentReviews = () => {
         <div>
           <div className="flex items-center gap-2">
             <h3 className="font-semibold text-base tracking-tight text-foreground">
-              Reviews & Reader Feedback
+              Reviews &amp; Reader Feedback
             </h3>
-            <span className="text-xs px-2 py-0.5 rounded-full bg-primary/10 text-primary font-medium">
-              {currentCount} recent
-            </span>
+            {!loading && (
+              <span className="text-xs px-2 py-0.5 rounded-full bg-primary/10 text-primary font-medium">
+                {currentItems.length} recent
+              </span>
+            )}
           </div>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Switch between internal admin editorial reviews and external viewer helpfulness ratings
+            Live from your knowledge base — admin editorial reviews and viewer ratings.
           </p>
         </div>
 
-        {/* View More Link */}
-        <Link
-          to={viewMoreDestination}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:text-primary/80 transition-colors group shrink-0"
-        >
-          <span>View more</span>
-          <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
-        </Link>
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            onClick={loadData}
+            title="Refresh"
+            className="p-1.5 rounded-md text-muted-foreground hover:bg-muted transition-colors"
+          >
+            <RefreshCw className="size-3.5" />
+          </button>
+          <Link
+            to={viewMoreUrl}
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:text-primary/80 transition-colors group"
+          >
+            <span>View all</span>
+            <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
+          </Link>
+        </div>
       </div>
 
-      {/* Tabs Selector */}
+      {/* Tab selector */}
       <div className="flex items-center gap-2 mb-4 bg-muted p-1 rounded-lg w-fit">
         <button
           onClick={() => setActiveTab("admin")}
@@ -159,10 +159,12 @@ const RecentReviews = () => {
           }`}
         >
           <ShieldCheck className="size-3.5" />
-          <span>Admin Editorial Reviews</span>
-          <span className="ml-1 text-[10px] px-1.5 py-0.2 rounded-full bg-primary/15 text-primary">
-            {adminEditorialReviews.length}
-          </span>
+          <span>Admin Editorial</span>
+          {!loading && (
+            <span className="ml-1 text-[10px] px-1.5 py-0.5 rounded-full bg-primary/15 text-primary">
+              {adminReviews.length}
+            </span>
+          )}
         </button>
 
         <button
@@ -174,180 +176,176 @@ const RecentReviews = () => {
           }`}
         >
           <MessageSquare className="size-3.5" />
-          <span>Viewer Helpfulness Ratings</span>
-          <span className="ml-1 text-[10px] px-1.5 py-0.2 rounded-full bg-secondary text-secondary-foreground">
-            {viewerHelpfulnessFeedback.length}
-          </span>
+          <span>Viewer Ratings</span>
+          {!loading && (
+            <span className="ml-1 text-[10px] px-1.5 py-0.5 rounded-full bg-secondary text-secondary-foreground">
+              {viewerFeedback.length}
+            </span>
+          )}
         </button>
       </div>
 
-      {/* Content Body */}
-      {activeTab === "admin" ? (
-        /* --- TAB 1: ADMIN EDITORIAL REVIEWS --- */
-        <div className="space-y-3">
-          {adminEditorialReviews.map((review) => (
-            <div
-              key={review.id}
-              className="p-3.5 rounded-lg border border-border/60 bg-background/50 hover:bg-muted/40 transition-all duration-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-            >
-              {/* Left Column */}
-              <div className="flex items-start gap-3 min-w-0">
-                <div
-                  className={`size-9 rounded-full flex items-center justify-center font-bold text-xs shrink-0 ${review.avatarBg}`}
-                >
-                  {review.reviewer
-                    .split(" ")
-                    .map((n) => n[0])
-                    .join("")}
-                </div>
-
-                <div className="min-w-0 flex-1 space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-semibold text-xs text-foreground truncate">
-                      {review.reviewer}
-                    </span>
-                    <span className="text-[10px] text-muted-foreground px-1.5 py-0.5 bg-muted rounded font-medium inline-flex items-center gap-1">
-                      <UserCheck className="size-3" /> {review.role}
-                    </span>
-                  </div>
-
-                  <p className="text-xs text-muted-foreground line-clamp-1">
-                    Article:{" "}
-                    <span className="font-medium text-foreground">
-                      "{review.articleTitle}"
-                    </span>
-                  </p>
-
-                  <p className="text-xs text-foreground/90 italic line-clamp-2">
-                    "{review.comment}"
-                  </p>
-                </div>
-              </div>
-
-              {/* Right Column */}
-              <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-1.5 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-border/40">
-                <div className="flex items-center gap-1">
-                  {[...Array(5)].map((_, i) => (
-                    <Star
-                      key={i}
-                      className={`size-3 ${
-                        i < review.rating
-                          ? "fill-amber-400 text-amber-400"
-                          : "text-muted-foreground/30"
-                      }`}
-                    />
-                  ))}
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <span
-                    className={`text-[10px] font-semibold px-2 py-0.5 rounded-full inline-flex items-center gap-1 ${
-                      review.statusType === "success"
-                        ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                        : "bg-amber-500/10 text-amber-600 dark:text-amber-400"
-                    }`}
-                  >
-                    {review.statusType === "success" ? (
-                      <CheckCircle2 className="size-2.5" />
-                    ) : (
-                      <AlertCircle className="size-2.5" />
-                    )}
-                    {review.status}
-                  </span>
-
-                  <span className="text-[11px] text-muted-foreground flex items-center gap-1">
-                    <Clock className="size-3" />
-                    {review.timeAgo}
-                  </span>
-                </div>
-              </div>
-            </div>
-          ))}
+      {/* Loading */}
+      {loading && (
+        <div className="flex items-center justify-center py-10">
+          <Loader2 className="size-6 animate-spin text-primary" />
         </div>
-      ) : (
-        /* --- TAB 2: VIEWER HELPFULNESS FEEDBACK --- */
-        <div className="space-y-3">
-          {viewerHelpfulnessFeedback.map((feedback) => (
-            <div
-              key={feedback.id}
-              className="p-3.5 rounded-lg border border-border/60 bg-background/50 hover:bg-muted/40 transition-all duration-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-            >
-              {/* Left Column */}
-              <div className="flex items-start gap-3 min-w-0">
-                <div
-                  className={`size-9 rounded-full flex items-center justify-center font-bold text-xs shrink-0 ${feedback.avatarBg}`}
-                >
-                  {feedback.viewer
-                    .split(" ")
-                    .map((n) => n[0])
-                    .join("")}
-                </div>
+      )}
 
-                <div className="min-w-0 flex-1 space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-semibold text-xs text-foreground truncate">
-                      {feedback.viewer}
-                    </span>
-                    <span className="text-[10px] text-muted-foreground px-1.5 py-0.5 bg-muted rounded font-medium inline-flex items-center gap-1">
-                      <User className="size-3" /> {feedback.viewerType}
-                    </span>
+      {/* Error */}
+      {error && !loading && (
+        <div className="p-3 bg-rose-500/10 border border-rose-500/20 rounded-lg text-rose-600 text-xs text-center">
+          {error}
+        </div>
+      )}
+
+      {/* Content */}
+      {!loading && !error && (
+        <div className="space-y-3">
+          {currentItems.length === 0 && (
+            <div className="text-center py-8">
+              <p className="text-sm text-muted-foreground">
+                {activeTab === "admin"
+                  ? "No editorial reviews yet."
+                  : "No viewer feedback yet."}
+              </p>
+            </div>
+          )}
+
+          {activeTab === "admin" &&
+            adminReviews.map((review) => {
+              const cfg = outcomeConfig[review.outcome] || outcomeConfig.approved;
+              const OutcomeIcon = cfg.icon;
+              const name = review.reviewer?.full_name || "Unknown Admin";
+              return (
+                <div
+                  key={review.id}
+                  className="p-3.5 rounded-lg border border-border/60 bg-background/50 hover:bg-muted/40 transition-all duration-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                >
+                  {/* Left */}
+                  <div className="flex items-start gap-3 min-w-0">
+                    <div
+                      className={`size-9 rounded-full flex items-center justify-center font-bold text-xs shrink-0 ${getAvatarBg(name)}`}
+                    >
+                      {name
+                        .split(" ")
+                        .slice(0, 2)
+                        .map((n) => n[0])
+                        .join("")
+                        .toUpperCase()}
+                    </div>
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-semibold text-xs text-foreground truncate">
+                          {name}
+                        </span>
+                        <span className="text-[10px] text-muted-foreground px-1.5 py-0.5 bg-muted rounded font-medium inline-flex items-center gap-1">
+                          <UserCheck className="size-3" />
+                          {review.reviewer?.role || "admin"}
+                        </span>
+                      </div>
+                      <p className="text-xs text-muted-foreground line-clamp-1">
+                        Article:{" "}
+                        <span className="font-medium text-foreground">
+                          "{review.article_title || "Unknown"}"
+                        </span>
+                      </p>
+                      {review.review_note && (
+                        <p className="text-xs text-foreground/90 italic line-clamp-2">
+                          "{review.review_note}"
+                        </p>
+                      )}
+                    </div>
                   </div>
 
-                  <p className="text-xs text-muted-foreground line-clamp-1">
-                    On Article:{" "}
-                    <span className="font-medium text-foreground">
-                      "{feedback.articleTitle}"
-                    </span>
-                  </p>
-
-                  <p className="text-xs text-foreground/90 italic line-clamp-2">
-                    "{feedback.feedbackText}"
-                  </p>
+                  {/* Right */}
+                  <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-1.5 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-border/40">
+                    {review.rating && <StarRow rating={review.rating} />}
+                    <div className="flex items-center gap-2">
+                      <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full inline-flex items-center gap-1 ${cfg.cls}`}>
+                        <OutcomeIcon className="size-2.5" />
+                        {cfg.label}
+                      </span>
+                      <span className="text-[11px] text-muted-foreground flex items-center gap-1">
+                        <Clock className="size-3" />
+                        {formatTimeAgo(review.created_at)}
+                      </span>
+                    </div>
+                  </div>
                 </div>
-              </div>
+              );
+            })}
 
-              {/* Right Column */}
-              <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-1.5 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-border/40">
-                <div className="flex items-center gap-1">
-                  {[...Array(5)].map((_, i) => (
-                    <Star
-                      key={i}
-                      className={`size-3 ${
-                        i < feedback.rating
-                          ? "fill-amber-400 text-amber-400"
-                          : "text-muted-foreground/30"
-                      }`}
-                    />
-                  ))}
+          {activeTab === "viewer" &&
+            viewerFeedback.map((feedback) => {
+              const name = feedback.viewer_name || "Anonymous Reader";
+              return (
+                <div
+                  key={feedback.id}
+                  className="p-3.5 rounded-lg border border-border/60 bg-background/50 hover:bg-muted/40 transition-all duration-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                >
+                  {/* Left */}
+                  <div className="flex items-start gap-3 min-w-0">
+                    <div
+                      className={`size-9 rounded-full flex items-center justify-center font-bold text-xs shrink-0 ${getAvatarBg(name)}`}
+                    >
+                      {name
+                        .split(" ")
+                        .slice(0, 2)
+                        .map((n) => n[0])
+                        .join("")
+                        .toUpperCase()}
+                    </div>
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-semibold text-xs text-foreground truncate">
+                          {name}
+                        </span>
+                      </div>
+                      <p className="text-xs text-muted-foreground line-clamp-1">
+                        On article:{" "}
+                        <span className="font-medium text-foreground">
+                          "{feedback.article_title || "Unknown"}"
+                        </span>
+                      </p>
+                      {feedback.feedback_text && (
+                        <p className="text-xs text-foreground/90 italic line-clamp-2">
+                          "{feedback.feedback_text}"
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Right */}
+                  <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-1.5 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-border/40">
+                    {feedback.rating && <StarRow rating={feedback.rating} />}
+                    <div className="flex items-center gap-2">
+                      <span
+                        className={`text-[10px] font-semibold px-2.5 py-0.5 rounded-full inline-flex items-center gap-1 ${
+                          feedback.is_helpful
+                            ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                            : "bg-rose-500/10 text-rose-600 dark:text-rose-400"
+                        }`}
+                      >
+                        {feedback.is_helpful ? (
+                          <>
+                            <ThumbsUp className="size-2.5" /> Helpful
+                          </>
+                        ) : (
+                          <>
+                            <ThumbsDown className="size-2.5" /> Needs Improvement
+                          </>
+                        )}
+                      </span>
+                      <span className="text-[11px] text-muted-foreground flex items-center gap-1">
+                        <Clock className="size-3" />
+                        {formatTimeAgo(feedback.created_at)}
+                      </span>
+                    </div>
+                  </div>
                 </div>
-
-                <div className="flex items-center gap-2">
-                  <span
-                    className={`text-[10px] font-semibold px-2.5 py-0.5 rounded-full inline-flex items-center gap-1 ${
-                      feedback.isHelpful
-                        ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                        : "bg-rose-500/10 text-rose-600 dark:text-rose-400"
-                    }`}
-                  >
-                    {feedback.isHelpful ? (
-                      <>
-                        <ThumbsUp className="size-2.5" /> Helpful
-                      </>
-                    ) : (
-                      <>
-                        <ThumbsDown className="size-2.5" /> Needs Improvement
-                      </>
-                    )}
-                  </span>
-
-                  <span className="text-[11px] text-muted-foreground flex items-center gap-1">
-                    <Clock className="size-3" />
-                    {feedback.timeAgo}
-                  </span>
-                </div>
-              </div>
-            </div>
-          ))}
+              );
+            })}
         </div>
       )}
     </div>
