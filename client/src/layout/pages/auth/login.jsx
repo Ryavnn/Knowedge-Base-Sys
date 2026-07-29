@@ -30,7 +30,7 @@ const Login = () => {
     }catch(error){
       setError("root", {
         type: "server",
-        message: "Invalid credentials",
+        message: error.message || "Invalid email or password. Please try again.",
       });
     }
   }
@@ -68,15 +68,22 @@ const Login = () => {
               })}
               type="password"
               placeholder="Password"
+              className="border border-gray-300 rounded-md p-2"
             />
             {errors.password && (
-              <div className="text-red-500">{errors.password.message}</div>
+              <div className="text-red-500 text-sm">{errors.password.message}</div>
             )}
           </label>
 
+          {errors.root && (
+            <p className="text-red-600 text-sm text-center font-medium">
+              {errors.root.message}
+            </p>
+          )}
+
           <button
             type="submit"
-            className="w-full bg-red-700 p-2 rounded-md text-white"
+            className="w-full bg-red-700 p-2 rounded-md text-white hover:bg-red-800 transition-colors mt-2"
           >
             Sign in
           </button>

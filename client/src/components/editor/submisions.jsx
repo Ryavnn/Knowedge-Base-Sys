@@ -13,7 +13,7 @@ const Submisions = () => {
   useEffect(() => {
     const controller = new AbortController();
 
-    listArticles({ status: "pending_review" })
+    listArticles({ status: "pending_review", mine: true })
       .then((data) => {
         if (!controller.signal.aborted) {
           setSubmissions(data.articles ?? []);

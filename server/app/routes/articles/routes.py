@@ -135,6 +135,8 @@ def list_articles():
     except (ValueError, TypeError):
         limit = 20
 
+    mine = request.args.get("mine", "").lower() == "true"
+
     result = ArticleService.list_articles(
         current_user=current_user,
         status=status,
@@ -142,6 +144,7 @@ def list_articles():
         q=q,
         page=page,
         limit=limit,
+        mine=mine,
     )
     return jsonify(result), 200
 
@@ -158,18 +161,35 @@ def search_articles_fallback():
     import re
     
     q = request.args.get("q", "").strip()
-    if not q:
+    article_type = request.args.get("type", "").strip()
+    product_id = request.args.get("product_id", "").strip()
+    category_id = request.args.get("category_id", "").strip()
+    
+    if not q and not article_type and not product_id and not category_id:
         return jsonify([]), 200
 
-    term = f"%{q}%"
-    articles = Article.query.filter(
-        Article.status == ArticleStatus.PUBLISHED,
-        or_(
-            Article.title.ilike(term),
-            Article.summary.ilike(term),
-            Article.content.ilike(term)
+    query = Article.query.filter(Article.status == ArticleStatus.PUBLISHED)
+
+    if q:
+        term = f"%{q}%"
+        query = query.filter(
+            or_(
+                Article.title.ilike(term),
+                Article.summary.ilike(term),
+                Article.content.ilike(term)
+            )
         )
-    ).limit(8).all()
+    
+    if article_type and article_type in [t.value for t in ArticleType]:
+        query = query.filter(Article.article_type == ArticleType(article_type))
+        
+    if product_id:
+        query = query.filter(Article.product_id == product_id)
+        
+    if category_id:
+        query = query.filter(Article.category_id == category_id)
+        
+    articles = query.limit(10).all()
 
     results = []
     for a in articles:
@@ -269,9 +289,9 @@ def submit_article(article_id):
         if str(article.author_id) != str(current_user.id):
             return jsonify({"message": "You do not own this article."}), 403
 
-    if article.status.value not in ("draft", "rejected"):
+    if article.status.value not in ("draft", "rejected", "changes_requested"):
         return jsonify({
-            "message": f"Only draft or rejected articles can be submitted. Current: {article.status.value}"
+            "message": f"Only draft, rejected, or changes_requested articles can be submitted. Current: {article.status.value}"
         }), 422
 
     from app.extensions import db
@@ -358,6 +378,54 @@ def reject_article(article_id):
         "article_id":     str(article.id),
         "status":         article.status.value,
         "rejection_note": article.rejection_note,
+    }), 200
+
+
+@articles_bp.route("/<uuid:article_id>/request_changes", methods=["POST"])
+@jwt_required()
+def request_changes_article(article_id):
+    """
+    Request changes for an article that is pending review.
+
+    Permissions: admin only
+    Request body (JSON):
+        review_note (str) – feedback for the editor
+
+    Response 200:
+        {"message": "Changes requested", "article_id": ..., "status": "changes_requested"}
+    """
+    from app.models.article import Article, ArticleStatus
+    from app.models.user import UserRole
+    from app.extensions import db
+    import uuid
+
+    if current_user.role != UserRole.ADMIN:
+        return jsonify({"message": "Only admins can request changes."}), 403
+
+    try:
+        uid = uuid.UUID(str(article_id))
+    except (ValueError, AttributeError):
+        return jsonify({"message": "Invalid article ID."}), 400
+
+    article = Article.query.filter_by(id=uid).first()
+    if not article:
+        return jsonify({"message": "Article not found."}), 404
+
+    if article.status != ArticleStatus.PENDING_REVIEW:
+        return jsonify({
+            "message": f"Only pending_review articles can have changes requested. Current: {article.status.value}"
+        }), 422
+
+    data = request.get_json(silent=True) or {}
+    article.status = ArticleStatus.CHANGES_REQUESTED
+    article.rejection_note = data.get("review_note")
+    db.session.commit()
+
+    return jsonify({
+        "message":        "Changes requested",
+        "article_id":     str(article.id),
+        "status":         article.status.value,
+        "review_note":    article.rejection_note,
     }), 200
 
 

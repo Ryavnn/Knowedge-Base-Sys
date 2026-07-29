@@ -15,6 +15,7 @@ class ArticleStatus(str, enum.Enum):
     PUBLISHED = "published"
     REJECTED = "rejected"
     ARCHIVED = "archived"
+    CHANGES_REQUESTED = "changes_requested"
 
 
 class ArticleType(str, enum.Enum):

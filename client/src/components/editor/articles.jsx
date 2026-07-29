@@ -1,9 +1,7 @@
 import { useEffect, useState } from "react";
 import ArticlesCard from "./components/articlesCard";
 import Nav from "./components/nav";
-import { getToken } from "@/utils/auth";
-
-const BASE_URL = "http://127.0.0.1:5000/api/v1/";
+import { listArticles } from "@/services/articleServices";
 
 const Articles = () => {
   const [articles, setArticles] = useState([]);
@@ -11,49 +9,25 @@ const Articles = () => {
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    const controller = new AbortController();
+    let active = true;
 
     const fetchArticles = async () => {
       setIsLoading(true);
       setError(null);
       try {
-        const token = getToken();
-
-        const response = await fetch(`${BASE_URL}articles`, {
-          method: "GET",
-          headers: {
-            "Content-Type": "application/json",
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
-          },
-          signal: controller.signal,
-        });
-
-        if (response.status === 401) {
-          throw new Error("Unauthorized — please log in again.");
+        const data = await listArticles({ mine: true });
+        if (active) {
+          setArticles(Array.isArray(data) ? data : (data.articles ?? []));
         }
-        if (response.status === 403) {
-          throw new Error("You don't have permission to view these articles.");
-        }
-        if (!response.ok) {
-          const body = await response.json().catch(() => null);
-          throw new Error(
-            body?.message || `Request failed (${response.status})`,
-          );
-        }
-
-        const data = await response.json();
-        setArticles(Array.isArray(data) ? data : (data.articles ?? []));
       } catch (err) {
-        if (err.name !== "AbortError") {
-          setError(err.message);
-        }
+        if (active) setError(err.message);
       } finally {
-        setIsLoading(false);
+        if (active) setIsLoading(false);
       }
     };
 
     fetchArticles();
-    return () => controller.abort();
+    return () => { active = false; };
   }, []);
 
   if (isLoading) return <p className="p-4">Loading articles...</p>;

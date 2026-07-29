@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { Separator } from "@/components/ui/separator";
-import { Loader2, Calendar, User, Tag } from "lucide-react";
+import { Loader2, Calendar, User, Tag, ArrowLeft, ArrowRight } from "lucide-react";
 import ArticleFeedbackPanel from "@/components/ui/ArticleFeedbackPanel";
 
 const ArticleDisplay = () => {
@@ -125,11 +125,43 @@ const ArticleDisplay = () => {
 
       <Separator className="my-2 border-border/60" />
 
-      {/* Article Content - Rendered from Rich Text */}
       <div 
         className="prose prose-slate dark:prose-invert prose-headings:font-bold prose-h2:text-2xl prose-h2:mt-8 prose-h2:mb-4 prose-p:leading-relaxed prose-p:text-muted-foreground prose-a:text-primary hover:prose-a:text-primary/80 prose-img:rounded-xl prose-img:shadow-md prose-img:my-8 max-w-none w-full"
         dangerouslySetInnerHTML={{ __html: article.content }}
       />
+      
+      {/* Article Navigation */}
+      {(article.previous_article || article.next_article) && (
+        <div className="mt-12 mb-8 pt-8 border-t border-border/60 flex flex-col sm:flex-row gap-4 items-stretch justify-between">
+          {article.previous_article ? (
+            <button
+              onClick={() => navigate(`/viewer-page?slug=${article.previous_article.slug}`)}
+              className="flex-1 flex flex-col items-start p-4 rounded-xl border border-border/60 bg-card hover:bg-muted/50 transition-colors text-left group"
+            >
+              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 flex items-center gap-1">
+                <ArrowLeft className="size-3 transition-transform group-hover:-translate-x-1" /> Previous
+              </span>
+              <span className="text-sm font-medium text-foreground line-clamp-2">
+                {article.previous_article.title}
+              </span>
+            </button>
+          ) : <div className="flex-1" />}
+          
+          {article.next_article ? (
+            <button
+              onClick={() => navigate(`/viewer-page?slug=${article.next_article.slug}`)}
+              className="flex-1 flex flex-col items-end p-4 rounded-xl border border-border/60 bg-card hover:bg-muted/50 transition-colors text-right group"
+            >
+              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 flex items-center gap-1">
+                Next <ArrowRight className="size-3 transition-transform group-hover:translate-x-1" />
+              </span>
+              <span className="text-sm font-medium text-foreground line-clamp-2">
+                {article.next_article.title}
+              </span>
+            </button>
+          ) : <div className="flex-1" />}
+        </div>
+      )}
       
       {/* End of article — viewer feedback */}
       <ArticleFeedbackPanel articleId={article.id} />

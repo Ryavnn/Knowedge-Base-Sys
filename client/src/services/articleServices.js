@@ -31,6 +31,7 @@ export const listArticles = async (params = {}) => {
   if (params.q) query.set("q", params.q);
   if (params.page) query.set("page", params.page);
   if (params.limit) query.set("limit", params.limit);
+  if (params.mine) query.set("mine", params.mine);
 
   const qs = query.toString();
   const response = await fetch(
@@ -94,6 +95,20 @@ export const approveArticle = async (articleId) => {
 export const rejectArticle = async (articleId, body = {}) => {
   const response = await fetch(
     `${BASE_URL}/api/v1/articles/${articleId}/reject`,
+    {
+      method: "POST",
+      headers: authHeaders(),
+      body: JSON.stringify(body),
+    }
+  );
+  return handleResponse(response);
+};
+
+// ── Request Changes (admin only) ─────────────────────────────────────────────
+// body: { review_note? }
+export const requestChanges = async (articleId, body = {}) => {
+  const response = await fetch(
+    `${BASE_URL}/api/v1/articles/${articleId}/request_changes`,
     {
       method: "POST",
       headers: authHeaders(),

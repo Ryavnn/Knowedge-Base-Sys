@@ -8,6 +8,10 @@ import {
 import { FloatingMenu, BubbleMenu } from "@tiptap/react/menus";
 import StarterKit from "@tiptap/starter-kit";
 import Image from "@tiptap/extension-image";
+import { Table } from "@tiptap/extension-table";
+import { TableRow } from "@tiptap/extension-table-row";
+import { TableCell } from "@tiptap/extension-table-cell";
+import { TableHeader } from "@tiptap/extension-table-header";
 import { useMemo, useRef, useState, useEffect } from "react";
 import { uploadMedia } from "@/services/articleServices";
 import {
@@ -29,6 +33,7 @@ import {
   FileText,
   Package,
   FolderTree,
+  Table as TableIcon,
 } from "lucide-react";
 
 const ResizableImageComponent = (props) => {
@@ -245,7 +250,16 @@ const Tiptap = ({
   }, [productId, initialCategoryId]);
 
   const editor = useEditor({
-    extensions: [StarterKit, ResizableImage],
+    extensions: [
+      StarterKit, 
+      ResizableImage,
+      Table.configure({
+        resizable: true,
+      }),
+      TableRow,
+      TableHeader,
+      TableCell,
+    ],
     content: initialContent || "",
     editorProps: {
       attributes: {
@@ -538,6 +552,12 @@ const Tiptap = ({
               title="Insert Image"
             >
               <ImageIcon className="w-4 h-4" />
+            </ToolbarButton>
+            <ToolbarButton
+              onClick={() => editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()}
+              title="Insert Table"
+            >
+              <TableIcon className="w-4 h-4" />
             </ToolbarButton>
           </div>
 

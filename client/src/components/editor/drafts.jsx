@@ -14,8 +14,15 @@ const Drafts = () => {
     setIsLoading(true);
     setError(null);
     try {
-      const data = await listArticles({ status: "draft" });
-      setDrafts(data.articles ?? []);
+      const [draftData, changesData] = await Promise.all([
+        listArticles({ status: "draft", mine: true }),
+        listArticles({ status: "changes_requested", mine: true }),
+      ]);
+      const combined = [
+        ...(changesData.articles ?? []),
+        ...(draftData.articles ?? [])
+      ];
+      setDrafts(combined);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -51,7 +58,7 @@ const Drafts = () => {
 
   return (
     <div className="p-6 w-full">
-      <h2 className="text-lg font-semibold mb-4">My Drafts</h2>
+      <h2 className="text-lg font-semibold mb-4">My Drafts & Revisions</h2>
       {drafts.length === 0 ? (
         <p className="text-muted-foreground text-sm">No drafts yet.</p>
       ) : (
@@ -62,15 +69,28 @@ const Drafts = () => {
               className="flex items-center justify-between p-4 border border-border rounded-xl bg-card shadow-xs"
             >
               <div className="flex-1 min-w-0 pr-4">
-                <p className="font-semibold truncate">{article.title}</p>
-                <p className="text-xs text-muted-foreground mt-0.5">
+                <div className="flex items-center gap-2">
+                  <p className="font-semibold truncate">{article.title}</p>
+                  {article.status === "changes_requested" && (
+                    <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-orange-500/10 text-orange-600 border border-orange-500/20 uppercase tracking-wide">
+                      Changes Requested
+                    </span>
+                  )}
+                  {article.status === "rejected" && (
+                    <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-rose-500/10 text-rose-600 border border-rose-500/20 uppercase tracking-wide">
+                      Rejected
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-muted-foreground mt-1">
                   {article.article_type} · last updated{" "}
                   {new Date(article.updated_at).toLocaleDateString()}
                 </p>
                 {article.rejection_note && (
-                  <p className="text-xs text-red-500 mt-1">
-                    Rejection note: {article.rejection_note}
-                  </p>
+                  <div className="mt-2 p-2 rounded-lg bg-orange-500/5 border border-orange-500/20 text-xs text-orange-700 dark:text-orange-400">
+                    <span className="font-semibold block mb-0.5">Admin Note:</span>
+                    {article.rejection_note}
+                  </div>
                 )}
               </div>
               <div className="flex gap-2 shrink-0">

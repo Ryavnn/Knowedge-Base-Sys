@@ -270,7 +270,33 @@ class ArticleService:
             if article.status != ArticleStatus.PUBLISHED:
                 raise ForbiddenError("You do not have permission to view this article.")
 
-        return article.to_dict(include_media=True)
+        # Fetch adjacent articles for navigation
+        prev_article = None
+        next_article = None
+        if article.category_id and article.status == ArticleStatus.PUBLISHED:
+            # Only provide navigation for published articles within the same category
+            prev_model = Article.query.filter(
+                Article.category_id == article.category_id,
+                Article.created_at < article.created_at,
+                Article.status == ArticleStatus.PUBLISHED
+            ).order_by(Article.created_at.desc()).first()
+            
+            next_model = Article.query.filter(
+                Article.category_id == article.category_id,
+                Article.created_at > article.created_at,
+                Article.status == ArticleStatus.PUBLISHED
+            ).order_by(Article.created_at.asc()).first()
+            
+            if prev_model:
+                prev_article = {"title": prev_model.title, "slug": prev_model.slug}
+            if next_model:
+                next_article = {"title": next_model.title, "slug": next_model.slug}
+
+        result = article.to_dict(include_media=True)
+        result["previous_article"] = prev_article
+        result["next_article"] = next_article
+
+        return result
 
     @staticmethod
     def list_articles(
@@ -280,6 +306,7 @@ class ArticleService:
         q: Optional[str] = None,
         page: int = 1,
         limit: int = 20,
+        mine: bool = False,
     ) -> dict:
         """
         List articles with optional filters and full-text search on title/summary.
@@ -292,18 +319,22 @@ class ArticleService:
         # ── Build base query ──
         query = Article.query
 
-        if current_user.role == UserRole.ADMIN:
-            pass  # No row-level filter needed
-        elif current_user.role == UserRole.EDITOR:
-            from sqlalchemy import or_
-            query = query.filter(
-                or_(
-                    Article.author_id == current_user.id,
-                    Article.status == ArticleStatus.PUBLISHED,
-                )
-            )
+        if mine:
+            # Override for "My Articles" views: strictly the user's own articles
+            query = query.filter(Article.author_id == current_user.id)
         else:
-            query = query.filter(Article.status == ArticleStatus.PUBLISHED)
+            if current_user.role == UserRole.ADMIN:
+                pass  # No row-level filter needed
+            elif current_user.role == UserRole.EDITOR:
+                from sqlalchemy import or_
+                query = query.filter(
+                    or_(
+                        Article.author_id == current_user.id,
+                        Article.status == ArticleStatus.PUBLISHED,
+                    )
+                )
+            else:
+                query = query.filter(Article.status == ArticleStatus.PUBLISHED)
 
         # ── Apply filters ──
         if status:
