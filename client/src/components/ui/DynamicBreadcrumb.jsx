@@ -18,10 +18,11 @@ import { useBreadcrumbs } from "@/hooks/useBreadcrumbs";
  * Usage:
  *   <DynamicBreadcrumb />
  */
-const DynamicBreadcrumb = () => {
-  const crumbs = useBreadcrumbs();
+const DynamicBreadcrumb = ({ customCrumbs }) => {
+  const routeCrumbs = useBreadcrumbs();
+  const crumbs = customCrumbs || routeCrumbs;
 
-  if (crumbs.length === 0) return null;
+  if (!crumbs || crumbs.length === 0) return null;
 
   return (
     <Breadcrumb>
@@ -33,14 +34,25 @@ const DynamicBreadcrumb = () => {
 
             <BreadcrumbItem>
               {crumb.isLast ? (
-                <BreadcrumbPage>{crumb.label}</BreadcrumbPage>
-              ) : (
+                <BreadcrumbPage>
+                  <div className="flex items-center">
+                    {crumb.icon && <span className="mr-1">{crumb.icon}</span>}
+                    {crumb.label}
+                  </div>
+                </BreadcrumbPage>
+              ) : crumb.href ? (
                 <Link
                   to={crumb.href}
-                  className="transition-colors hover:text-foreground text-muted-foreground text-sm"
+                  className="transition-colors hover:text-foreground text-muted-foreground text-sm flex items-center"
                 >
+                  {crumb.icon && <span className="mr-1">{crumb.icon}</span>}
                   {crumb.label}
                 </Link>
+              ) : (
+                <span className="text-muted-foreground text-sm flex items-center">
+                  {crumb.icon && <span className="mr-1">{crumb.icon}</span>}
+                  {crumb.label}
+                </span>
               )}
             </BreadcrumbItem>
           </span>

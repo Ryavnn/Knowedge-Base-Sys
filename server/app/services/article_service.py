@@ -245,28 +245,28 @@ class ArticleService:
     # ── Read / List ─────────────────────────────────────────
 
     @staticmethod
-    def get_article(slug: str, current_user: User) -> dict:
+    def get_article(slug: str, current_user: Optional[User]) -> dict:
         """
         Retrieve a single article by slug.
 
         Visibility rules:
           • Admin  → any article regardless of status.
           • Editor → own articles (any status) OR published articles.
-          • Viewer → published articles only.
+          • Viewer or Unauthenticated → published articles only.
         """
         article = Article.query.filter_by(slug=slug).first()
         if not article:
             raise NotFoundError(f"Article with slug '{slug}' not found.")
 
         # ── Access control ──
-        if current_user.role == UserRole.ADMIN:
+        if current_user and current_user.role == UserRole.ADMIN:
             pass  # Full access
-        elif current_user.role == UserRole.EDITOR:
+        elif current_user and current_user.role == UserRole.EDITOR:
             is_own = str(article.author_id) == str(current_user.id)
             if not is_own and article.status != ArticleStatus.PUBLISHED:
                 raise ForbiddenError("You do not have permission to view this article.")
         else:
-            # Viewer
+            # Viewer or Unauthenticated
             if article.status != ArticleStatus.PUBLISHED:
                 raise ForbiddenError("You do not have permission to view this article.")
 
@@ -300,7 +300,7 @@ class ArticleService:
 
     @staticmethod
     def list_articles(
-        current_user: User,
+        current_user: Optional[User],
         status: Optional[str] = None,
         article_type: Optional[str] = None,
         q: Optional[str] = None,
@@ -320,12 +320,14 @@ class ArticleService:
         query = Article.query
 
         if mine:
+            if not current_user:
+                return {"articles": [], "page": 1, "pages": 1, "total": 0}
             # Override for "My Articles" views: strictly the user's own articles
             query = query.filter(Article.author_id == current_user.id)
         else:
-            if current_user.role == UserRole.ADMIN:
+            if current_user and current_user.role == UserRole.ADMIN:
                 pass  # No row-level filter needed
-            elif current_user.role == UserRole.EDITOR:
+            elif current_user and current_user.role == UserRole.EDITOR:
                 from sqlalchemy import or_
                 query = query.filter(
                     or_(

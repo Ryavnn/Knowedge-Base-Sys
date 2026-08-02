@@ -11,8 +11,16 @@ class ElasticsearchService:
 
     @staticmethod
     def get_client() -> Elasticsearch:
-        url = current_app.config.get("ELASTICSEARCH_URL", "http://localhost:9200")
-        return Elasticsearch(url)
+        url      = current_app.config.get("ELASTICSEARCH_URL", "http://localhost:9200")
+        username = current_app.config.get("ELASTICSEARCH_USERNAME")
+        password = current_app.config.get("ELASTICSEARCH_PASSWORD")
+
+        kwargs = {"hosts": [url]}
+
+        if username and password:
+            kwargs["basic_auth"] = (username, password)
+
+        return Elasticsearch(**kwargs)
 
     @staticmethod
     def initialize_index():

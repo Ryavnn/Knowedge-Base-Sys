@@ -106,7 +106,7 @@ def update_article(article_id):
 
 
 @articles_bp.route("", methods=["GET"])
-@jwt_required()
+@jwt_required(optional=True)
 def list_articles():
     """
     List articles with optional filters and keyword search.
@@ -221,7 +221,7 @@ def search_articles_fallback():
 
 
 @articles_bp.route("/<string:slug>", methods=["GET"])
-@jwt_required()
+@jwt_required(optional=True)
 def get_article(slug):
     """
     Retrieve a single article by its URL slug.

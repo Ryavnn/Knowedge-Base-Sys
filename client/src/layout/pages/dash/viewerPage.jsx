@@ -6,6 +6,7 @@ import Navbar from "@/layout/ui/navbar";
 import ArticleDisplay from "@/layout/ui/article-display";
 import DynamicBreadcrumb from "@/components/ui/DynamicBreadcrumb";
 import { useSearchParams } from "react-router-dom";
+import { Home } from "lucide-react";
 
 const ViewerPage = () => {
   const [products, setProducts] = useState([]);
@@ -33,10 +34,9 @@ const ViewerPage = () => {
   }, []);
 
   useEffect(() => {
-    if (!selectedProduct) return;
     const fetchContent = async () => {
       try {
-        const catRes = await fetch(`http://localhost:5000/api/v1/categories?product_id=${selectedProduct.id}`);
+        const catRes = await fetch(`http://localhost:5000/api/v1/categories`);
         const catData = await catRes.json();
         setCategories(catData);
         
@@ -47,18 +47,18 @@ const ViewerPage = () => {
         });
         const artData = await artRes.json();
         
-        // Ensure artData is array and filter by product_id
+        // Ensure artData is array
         if (Array.isArray(artData)) {
-            setArticles(artData.filter(a => a.product_id === selectedProduct.id));
+            setArticles(artData);
         } else if (artData.articles) {
-            setArticles(artData.articles.filter(a => a.product_id === selectedProduct.id));
+            setArticles(artData.articles);
         }
       } catch (err) {
         console.error(err);
       }
     };
     fetchContent();
-  }, [selectedProduct]);
+  }, []);
 
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -68,6 +68,32 @@ const ViewerPage = () => {
       setSearchParams({ slug: articles[0].slug }, { replace: true });
     }
   }, [articles, searchParams, setSearchParams]);
+
+  const currentSlug = searchParams.get("slug");
+
+  // Calculate custom breadcrumbs
+  let customCrumbs = null;
+  if (currentSlug && articles.length > 0) {
+    const currentArticle = articles.find(a => a.slug === currentSlug);
+    if (currentArticle) {
+      const currentCategory = categories.find(c => c.id === currentArticle.category_id);
+      const currentProduct = products.find(p => p.id === currentArticle.product_id);
+      
+      customCrumbs = [
+        { label: "", icon: <Home className="size-4" />, href: "/", isLast: false }
+      ];
+      
+      if (currentProduct) {
+        customCrumbs.push({ label: currentProduct.name, isLast: false });
+      }
+      
+      if (currentCategory) {
+        customCrumbs.push({ label: currentCategory.name, isLast: false });
+      }
+      
+      customCrumbs.push({ label: currentArticle.title, isLast: true });
+    }
+  }
 
   return (
     <div>
@@ -87,7 +113,7 @@ const ViewerPage = () => {
               orientation="vertical"
               className="mr-2 data-[orientation=vertical]:h-4"
             />
-            <DynamicBreadcrumb />
+            <DynamicBreadcrumb customCrumbs={customCrumbs} />
           </header>
           <div className="flex w-full">
             <ArticleDisplay />

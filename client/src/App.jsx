@@ -7,6 +7,7 @@ import AdminDashboard from './layout/pages/dash/adminDashboard'
 import EditorDashboard from './layout/pages/dash/editorDashboard'
 import Login from './layout/pages/auth/login'
 import Register from './layout/pages/auth/register'
+import HomePage from './layout/pages/public/HomePage'
 import RoleBasedRoute from './layout/pages/auth/RoleBasedRoute'
 import CreateArticle from './components/editor/createArticle'
 import EditArticle from './components/editor/editArticle'
@@ -30,17 +31,12 @@ function App() {
       <Router>
         <AuthProvider>
           <Routes>
-            <Route path="/" element={<Login />} />
+            <Route path="/" element={<HomePage />} />
+            <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
             <Route
               path="/viewer-page"
-              element={
-                <ProtectedRoutes>
-                  <RoleBasedRoute allowedRole={["viewer", "editor", "admin"]}>
-                    <ViewerPage />
-                  </RoleBasedRoute>
-                </ProtectedRoutes>
-              }
+              element={<ViewerPage />}
             />
             <Route
               path="/admin-dash"

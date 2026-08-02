@@ -52,7 +52,7 @@ const AppSidebar = ({ data, categories = [], articles = [], products = [], selec
         </div>
       </SidebarHeader>
 
-      <SidebarContent className="h-full flex flex-col px-2 mt-4 gap-4">
+      <SidebarContent className="flex-1 overflow-y-auto overflow-x-hidden px-2 mt-4 gap-4">
         {data ? (
           data.map((item) => (
             <SidebarGroup key={item.title}>
@@ -96,81 +96,55 @@ const AppSidebar = ({ data, categories = [], articles = [], products = [], selec
             </SidebarMenu>
 
             {/* Product Section */}
-            {products.length > 0 && selectedProduct && (
-              <SidebarGroup className="p-0">
-                {/* Product Header / Selector */}
-                <div className="px-2 mb-2">
-                  <div className="relative">
-                    <select
-                        className="w-full appearance-none bg-transparent text-foreground border-none rounded-lg py-1.5 pl-2 pr-8 text-sm font-bold focus:ring-0 cursor-pointer outline-none hover:bg-accent transition-colors"
-                        value={selectedProduct.id}
-                        onChange={(e) => {
-                            const prod = products.find(p => p.id === e.target.value);
-                            if (prod) onSelectProduct(prod);
-                        }}
-                    >
-                        {products.map(p => (
-                            <option key={p.id} value={p.id}>{p.name}</option>
-                        ))}
-                    </select>
-                    <ChevronDown className="absolute right-2 top-2 size-4 text-muted-foreground pointer-events-none" />
-                  </div>
-                </div>
-
+            {products.length > 0 && (
+              <SidebarGroup className="p-0 mt-2">
                 <SidebarMenu>
-                  {categories.map((cat) => {
-                    const catArticles = articles.filter(a => a.category_id === cat.id);
-                    if (catArticles.length === 0) return null;
-                    
-                    return (
-                      <Collapsible key={cat.id} defaultOpen className="group/collapsible">
-                        <SidebarMenuItem>
-                          <CollapsibleTrigger asChild>
-                            <SidebarMenuButton className="w-full flex items-center justify-between font-medium text-sm text-muted-foreground hover:text-foreground">
-                              {cat.name}
-                              <ChevronRight className="size-4 transition-transform group-data-[state=open]/collapsible:rotate-90" />
-                            </SidebarMenuButton>
-                          </CollapsibleTrigger>
-                          <CollapsibleContent>
-                            <SidebarMenuSub>
-                              {catArticles.map(art => (
-                                <SidebarMenuSubItem key={art.slug}>
-                                  <SidebarMenuSubButton asChild isActive={currentSlug === art.slug}>
-                                    <Link to={`?slug=${art.slug}`}>{art.title}</Link>
-                                  </SidebarMenuSubButton>
-                                </SidebarMenuSubItem>
-                              ))}
-                            </SidebarMenuSub>
-                          </CollapsibleContent>
-                        </SidebarMenuItem>
-                      </Collapsible>
-                    );
-                  })}
-                  
-                  {/* Uncategorized Articles */}
-                  {articles.filter(a => !a.category_id).length > 0 && (
-                    <Collapsible defaultOpen className="group/collapsible">
-                        <SidebarMenuItem>
-                          <CollapsibleTrigger asChild>
-                            <SidebarMenuButton className="w-full flex items-center justify-between font-medium text-sm text-muted-foreground hover:text-foreground">
-                              Uncategorized
-                              <ChevronRight className="size-4 transition-transform group-data-[state=open]/collapsible:rotate-90" />
-                            </SidebarMenuButton>
-                          </CollapsibleTrigger>
-                          <CollapsibleContent>
-                            <SidebarMenuSub>
-                              {articles.filter(a => !a.category_id).map(art => (
-                                <SidebarMenuSubItem key={art.slug}>
-                                  <SidebarMenuSubButton asChild isActive={currentSlug === art.slug}>
-                                    <Link to={`?slug=${art.slug}`}>{art.title}</Link>
-                                  </SidebarMenuSubButton>
-                                </SidebarMenuSubItem>
-                              ))}
-                            </SidebarMenuSub>
-                          </CollapsibleContent>
-                        </SidebarMenuItem>
-                      </Collapsible>
-                  )}
+                  {products.map(prod => (
+                    <Collapsible key={prod.id} defaultOpen={false} className="group/collapsible-prod mb-2">
+                      <SidebarMenuItem>
+                        <CollapsibleTrigger asChild>
+                          <SidebarMenuButton className="w-full flex items-center justify-between font-bold text-sm text-foreground">
+                            {prod.name}
+                            <ChevronRight className="size-4 transition-transform group-data-[state=open]/collapsible-prod:rotate-90" />
+                          </SidebarMenuButton>
+                        </CollapsibleTrigger>
+                        <CollapsibleContent>
+                          <SidebarMenuSub className="pr-0 mr-0 border-l ml-3 mt-1 space-y-1">
+                            {categories.filter(c => c.product_id === prod.id).map(cat => {
+                              const catArticles = articles.filter(a => a.category_id === cat.id);
+                              if (catArticles.length === 0) return null;
+                              
+                              return (
+                                <Collapsible key={cat.id} defaultOpen className="group/collapsible-cat">
+                                  <SidebarMenuItem>
+                                    <CollapsibleTrigger asChild>
+                                      <SidebarMenuButton className="w-full flex items-center justify-between font-semibold text-sm text-muted-foreground hover:text-foreground">
+                                        {cat.name}
+                                        <ChevronDown className="size-3 transition-transform group-data-[state=closed]/collapsible-cat:-rotate-90" />
+                                      </SidebarMenuButton>
+                                    </CollapsibleTrigger>
+                                    <CollapsibleContent>
+                                      <SidebarMenuSub className="border-l ml-2 mt-1 space-y-1">
+                                        {catArticles.map(art => (
+                                          <SidebarMenuSubItem key={art.slug}>
+                                            <SidebarMenuSubButton asChild isActive={currentSlug === art.slug}>
+                                              <Link to={`?slug=${art.slug}`} title={art.title}>
+                                                <span className="truncate block w-full text-left">{art.title}</span>
+                                              </Link>
+                                            </SidebarMenuSubButton>
+                                          </SidebarMenuSubItem>
+                                        ))}
+                                      </SidebarMenuSub>
+                                    </CollapsibleContent>
+                                  </SidebarMenuItem>
+                                </Collapsible>
+                              );
+                            })}
+                          </SidebarMenuSub>
+                        </CollapsibleContent>
+                      </SidebarMenuItem>
+                    </Collapsible>
+                  ))}
                 </SidebarMenu>
               </SidebarGroup>
             )}

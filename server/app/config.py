@@ -64,8 +64,10 @@ class Config:
     MAX_CONTENT_LENGTH = 25 * 1024 * 1024
 
     # Elasticsearch Settings
-    ELASTICSEARCH_URL = os.environ.get("ELASTICSEARCH_URL", "http://localhost:9200")
-    ELASTICSEARCH_INDEX = os.environ.get("ELASTICSEARCH_INDEX", "knowledge_base_articles")
+    ELASTICSEARCH_URL      = os.environ.get("ELASTICSEARCH_URL", "http://localhost:9200")
+    ELASTICSEARCH_USERNAME = os.environ.get("ELASTICSEARCH_USERNAME")
+    ELASTICSEARCH_PASSWORD = os.environ.get("ELASTICSEARCH_PASSWORD")
+    ELASTICSEARCH_INDEX    = os.environ.get("ELASTICSEARCH_INDEX", "knowledge_base_articles")
 
 class DevelopmentConfig(Config):
     """Development configuration subclass."""
