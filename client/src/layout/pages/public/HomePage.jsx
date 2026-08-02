@@ -88,7 +88,7 @@ const HomePage = () => {
         <Link to="/" className="home-logo">TibERBu</Link>
         <div className="home-nav-links">
           <Link to="#" className="home-nav-link">Products</Link>
-          <Link to="#" className="home-nav-link">Documentation</Link>
+          <Link to="/viewer-page" className="home-nav-link">Documentation</Link>
           <Link to="#" className="home-nav-link">Support</Link>
           <Link to="#" className="home-nav-link">Releases</Link>
           <Link to="#" className="home-nav-link">Changelog</Link>
@@ -128,7 +128,7 @@ const HomePage = () => {
                 ) : searchResults.length > 0 ? (
                   searchResults.map((res) => (
                     <Link 
-                      to={`/viewer-page?article=${res._source.slug}`} 
+                      to={`/viewer-page?slug=${res._source.slug}`} 
                       className="home-search-result-item" 
                       key={res._id}
                     >
@@ -167,13 +167,13 @@ const HomePage = () => {
           <div className="home-grid">
             {products.length > 0 ? (
               products.map(prod => (
-                <div className="home-card" key={prod.id}>
+                <Link to={`/viewer-page?product=${prod.id}`} className="home-card" key={prod.id} style={{ textDecoration: 'none', color: 'inherit' }}>
                   <div className="home-card-icon">
                     <Package size={24} />
                   </div>
                   <h3>{prod.name}</h3>
                   <p>{prod.description || "No description provided."}</p>
-                </div>
+                </Link>
               ))
             ) : (
               <div className="home-search-empty" style={{ gridColumn: '1 / -1' }}>
@@ -189,13 +189,13 @@ const HomePage = () => {
           <div className="home-grid">
             {categories.length > 0 ? (
               categories.slice(0, 6).map(cat => (
-                <div className="home-card" key={cat.id}>
+                <Link to={`/viewer-page?category=${cat.id}`} className="home-card" key={cat.id} style={{ textDecoration: 'none', color: 'inherit' }}>
                   <div className="home-card-icon">
                     {getCategoryIcon(cat.name)}
                   </div>
                   <h3>{cat.name}</h3>
                   <p>{cat.description || "No description provided."}</p>
-                </div>
+                </Link>
               ))
             ) : (
               <div className="home-search-empty" style={{ gridColumn: '1 / -1' }}>

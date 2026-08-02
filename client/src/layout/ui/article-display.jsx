@@ -83,14 +83,18 @@ const ArticleDisplay = () => {
       setError(null);
       
       try {
+        const token = localStorage.getItem("token");
+        const headers = {};
+        if (token) {
+            headers["Authorization"] = `Bearer ${token}`;
+        }
+
         const res = await fetch(`http://localhost:5000/api/v1/articles/${slug}`, {
-          headers: {
-            "Authorization": `Bearer ${localStorage.getItem("token") || ""}`,
-          }
+          headers
         });
         
         if (!res.ok) {
-          if (res.status === 401 || res.status === 403) {
+          if (res.status === 401 || res.status === 403 || res.status === 422) {
             throw new Error("You do not have permission to view this article. Please log in.");
           }
           throw new Error("Article not found or could not be loaded.");

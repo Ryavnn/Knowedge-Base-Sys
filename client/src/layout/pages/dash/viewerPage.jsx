@@ -40,10 +40,14 @@ const ViewerPage = () => {
         const catData = await catRes.json();
         setCategories(catData);
         
+        const token = localStorage.getItem("token");
+        const headers = {};
+        if (token) {
+            headers["Authorization"] = `Bearer ${token}`;
+        }
+        
         const artRes = await fetch(`http://localhost:5000/api/v1/articles`, {
-            headers: {
-                "Authorization": `Bearer ${localStorage.getItem("token") || ""}`,
-            }
+            headers
         });
         const artData = await artRes.json();
         
@@ -65,7 +69,20 @@ const ViewerPage = () => {
   // Auto-route to first article if no slug is provided
   useEffect(() => {
     if (!searchParams.get("slug") && articles.length > 0) {
-      setSearchParams({ slug: articles[0].slug }, { replace: true });
+      let targetArticle = articles[0];
+      
+      const targetProduct = searchParams.get("product");
+      const targetCategory = searchParams.get("category");
+      
+      if (targetCategory) {
+         const catArticle = articles.find(a => a.category_id === targetCategory);
+         if (catArticle) targetArticle = catArticle;
+      } else if (targetProduct) {
+         const prodArticle = articles.find(a => a.product_id === targetProduct);
+         if (prodArticle) targetArticle = prodArticle;
+      }
+
+      setSearchParams({ slug: targetArticle.slug }, { replace: true });
     }
   }, [articles, searchParams, setSearchParams]);
 

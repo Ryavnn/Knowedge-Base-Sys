@@ -20,7 +20,7 @@ import { Separator } from "@/components/ui/separator";
 import { Settings, LogOut, Activity, ChevronDown, ChevronRight, Home } from "lucide-react";
 
 const AppSidebar = ({ data, categories = [], articles = [], products = [], selectedProduct, onSelectProduct }) => {
-  const { logout } = useAuth();
+  const { logout, user } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const currentSlug = searchParams.get("slug");
@@ -96,11 +96,15 @@ const AppSidebar = ({ data, categories = [], articles = [], products = [], selec
             </SidebarMenu>
 
             {/* Product Section */}
-            {products.length > 0 && (
+            {products.length > 0 && articles.length > 0 && (
               <SidebarGroup className="p-0 mt-2">
                 <SidebarMenu>
-                  {products.map(prod => (
-                    <Collapsible key={prod.id} defaultOpen={false} className="group/collapsible-prod mb-2">
+                  {products.map(prod => {
+                    const activeArticle = articles.find(a => a.slug === currentSlug);
+                    const isProductActive = activeArticle?.product_id === prod.id;
+                    
+                    return (
+                    <Collapsible key={prod.id} defaultOpen={isProductActive} className="group/collapsible-prod mb-2">
                       <SidebarMenuItem>
                         <CollapsibleTrigger asChild>
                           <SidebarMenuButton className="w-full flex items-center justify-between font-bold text-sm text-foreground">
@@ -114,8 +118,10 @@ const AppSidebar = ({ data, categories = [], articles = [], products = [], selec
                               const catArticles = articles.filter(a => a.category_id === cat.id);
                               if (catArticles.length === 0) return null;
                               
+                              const isCategoryActive = activeArticle?.category_id === cat.id;
+
                               return (
-                                <Collapsible key={cat.id} defaultOpen className="group/collapsible-cat">
+                                <Collapsible key={cat.id} defaultOpen={isCategoryActive || isProductActive} className="group/collapsible-cat">
                                   <SidebarMenuItem>
                                     <CollapsibleTrigger asChild>
                                       <SidebarMenuButton className="w-full flex items-center justify-between font-semibold text-sm text-muted-foreground hover:text-foreground">
@@ -144,7 +150,7 @@ const AppSidebar = ({ data, categories = [], articles = [], products = [], selec
                         </CollapsibleContent>
                       </SidebarMenuItem>
                     </Collapsible>
-                  ))}
+                  )})}
                 </SidebarMenu>
               </SidebarGroup>
             )}
@@ -152,31 +158,45 @@ const AppSidebar = ({ data, categories = [], articles = [], products = [], selec
         )}
       </SidebarContent>
 
-      <SidebarFooter className="p-3">
-        <SidebarMenu className="list-none">
-          <SidebarMenuItem>
-            <SidebarMenuButton asChild tooltip="Settings" className="rounded-md">
-              <Link to="/settings" className="flex items-center gap-3">
-                <Settings className="size-4 shrink-0 text-muted-foreground" />
-                <span className="font-medium text-sm">Settings</span>
-              </Link>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
+      {user ? (
+        <SidebarFooter className="p-3">
+          <SidebarMenu className="list-none">
+            <SidebarMenuItem>
+              <SidebarMenuButton asChild tooltip="Settings" className="rounded-md">
+                <Link to="/settings" className="flex items-center gap-3">
+                  <Settings className="size-4 shrink-0 text-muted-foreground" />
+                  <span className="font-medium text-sm">Settings</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
 
-          <Separator className="my-2" />
+            <Separator className="my-2" />
 
-          <SidebarMenuItem>
-            <SidebarMenuButton
-              onClick={handleLogout}
-              tooltip="Log out"
-              className="text-destructive hover:bg-destructive/10 hover:text-destructive flex items-center gap-3 rounded-md transition-colors"
-            >
-              <LogOut className="size-4 shrink-0" />
-              <span className="font-medium text-sm">Log out</span>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
-      </SidebarFooter>
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                onClick={handleLogout}
+                tooltip="Log out"
+                className="text-destructive hover:bg-destructive/10 hover:text-destructive flex items-center gap-3 rounded-md transition-colors"
+              >
+                <LogOut className="size-4 shrink-0" />
+                <span className="font-medium text-sm">Log out</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarFooter>
+      ) : (
+        <SidebarFooter className="p-3">
+          <SidebarMenu className="list-none">
+            <SidebarMenuItem>
+              <SidebarMenuButton asChild tooltip="Log in" className="rounded-md bg-primary text-primary-foreground hover:bg-primary/90 transition-colors">
+                <Link to="/login" className="flex items-center justify-center gap-2">
+                  <span className="font-medium text-sm">Log in</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarFooter>
+      )}
     </Sidebar>
   );
 };
