@@ -22,6 +22,7 @@ import ArticlesAdmin from './components/admin/layout/articles'
 import Products from './components/admin/layout/products'
 import Feedback from './components/admin/layout/feedback'
 import ChatWidget from './components/ui/ChatWidget'
+import ChatPage from './layout/pages/public/ChatPage'
 
 function App() {
 
@@ -87,6 +88,7 @@ function App() {
                 </ProtectedRoutes>
               }
             />
+            <Route path="/chat" element={<ChatPage />} />
           </Routes>
           <ChatWidget />
         </AuthProvider>

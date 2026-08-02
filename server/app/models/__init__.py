@@ -10,3 +10,4 @@ from app.models.media_asset import MediaAsset, FileType
 from app.models.article_chunk import ArticleChunk, ChunkType, EmbeddingStatus
 from app.models.article_review import ArticleReview, ReviewOutcome
 from app.models.article_feedback import ArticleFeedback
+from app.models.chat_session import ChatSession, ChatMessage

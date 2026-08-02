@@ -1,5 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { MessageSquare, X, Send, Bot, Loader2, ChevronRight, CheckCircle2 } from 'lucide-react';
+import { MessageSquare, X, Send, Bot, Loader2, ChevronRight, CheckCircle2, FileText, Plus, Maximize2 } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useAuth } from '../../hooks/authContext';
+import { getToken } from '../../utils/auth';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { Button } from '@/components/ui/button';
@@ -56,7 +59,11 @@ const GuidedStepper = ({ steps }) => {
 };
 
 export default function ChatWidget() {
+  const { user } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
   const [isOpen, setIsOpen] = useState(false);
+  const [currentSessionId, setCurrentSessionId] = useState(null);
   const [messages, setMessages] = useState([
     { id: 1, type: 'bot', text: 'Hi there! How can I help you today?' }
   ]);
@@ -69,32 +76,92 @@ export default function ChatWidget() {
   };
 
   useEffect(() => {
+    // Whenever the user changes (logging out, or switching accounts directly)
+    // we must clear the active chat state to prevent history leaking.
+    setCurrentSessionId(null);
+    setMessages([{ id: 1, type: 'bot', text: 'Hi there! How can I help you today?' }]);
+  }, [user?.id]);
+
+  useEffect(() => {
     scrollToBottom();
   }, [messages, isLoading]);
+
+  const handleNewChat = () => {
+    setCurrentSessionId(null);
+    setMessages([{ id: Date.now(), type: 'bot', text: 'Hi there! How can I help you today?' }]);
+    setInput('');
+    setIsLoading(false);
+  };
 
   const handleSend = async () => {
     if (!input.trim() || isLoading) return;
     
     const userMessage = { id: Date.now(), type: 'user', text: input.trim() };
-    setMessages(prev => [...prev, userMessage]);
+    const updatedMessages = [...messages, userMessage];
+    setMessages(updatedMessages);
     setInput('');
     setIsLoading(true);
 
+    // Build chat history for the backend (last 10 messages for context)
+    const history = updatedMessages
+      .slice(-10)
+      .filter(m => m.text && m.type !== 'bot' || m.id !== 1)
+      .map(m => ({
+        role: m.type === 'user' ? 'user' : 'assistant',
+        content: m.text
+      }));
+
     try {
-      const res = await fetch('http://127.0.0.1:5000/api/v1/widget/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query: userMessage.text })
-      });
-      const data = await res.json();
-      
-      setMessages(prev => [...prev, {
-        id: Date.now() + 1,
-        type: 'bot',
-        text: data.answer || "I'm sorry, I couldn't process that request.",
-        mode: data.mode,
-        steps: data.steps || []
-      }]);
+      if (user) {
+        let sessionId = currentSessionId;
+        const token = getToken();
+        
+        if (!sessionId) {
+          const createRes = await fetch('http://127.0.0.1:5000/api/v1/chat/sessions', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+            body: JSON.stringify({ title: "New Chat" })
+          });
+          if (createRes.ok) {
+            const newSession = await createRes.json();
+            sessionId = newSession.id;
+            setCurrentSessionId(sessionId);
+          }
+        }
+
+        if (sessionId) {
+          const res = await fetch(`http://127.0.0.1:5000/api/v1/chat/sessions/${sessionId}/messages`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+            body: JSON.stringify({ content: userMessage.text })
+          });
+          const data = await res.json();
+          setMessages(prev => [...prev, {
+            id: data.id || Date.now() + 1,
+            type: 'bot',
+            text: data.content || "I'm sorry, I couldn't process that request.",
+            mode: data.mode,
+            steps: data.steps || [],
+            sources: data.sources || []
+          }]);
+        }
+      } else {
+        const res = await fetch('http://127.0.0.1:5000/api/v1/widget/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ query: userMessage.text, history })
+        });
+        const data = await res.json();
+        
+        setMessages(prev => [...prev, {
+          id: Date.now() + 1,
+          type: 'bot',
+          text: data.answer || "I'm sorry, I couldn't process that request.",
+          mode: data.mode,
+          steps: data.steps || [],
+          sources: data.sources || []
+        }]);
+      }
     } catch (error) {
       setMessages(prev => [...prev, {
         id: Date.now() + 1,
@@ -107,6 +174,10 @@ export default function ChatWidget() {
       setIsLoading(false);
     }
   };
+
+  if (location.pathname === '/chat') {
+    return null;
+  }
 
   return (
     <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end">
@@ -126,12 +197,31 @@ export default function ChatWidget() {
                 <span className="text-xs text-primary-foreground/80 mt-1 block">Online</span>
               </div>
             </div>
-            <button 
-              onClick={() => setIsOpen(false)} 
-              className="hover:bg-primary-foreground/20 p-1.5 rounded-full transition-colors focus:outline-none"
-            >
-              <X className="w-4 h-4" />
-            </button>
+            <div className="flex items-center gap-1">
+              <button 
+                onClick={handleNewChat}
+                title="New chat"
+                className="hover:bg-primary-foreground/20 p-1.5 rounded-full transition-colors focus:outline-none"
+              >
+                <Plus className="w-4 h-4" />
+              </button>
+              <button 
+                onClick={() => {
+                  setIsOpen(false);
+                  navigate('/chat');
+                }}
+                title="Expand to full screen"
+                className="hover:bg-primary-foreground/20 p-1.5 rounded-full transition-colors focus:outline-none"
+              >
+                <Maximize2 className="w-4 h-4" />
+              </button>
+              <button 
+                onClick={() => setIsOpen(false)} 
+                className="hover:bg-primary-foreground/20 p-1.5 rounded-full transition-colors focus:outline-none"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
           </div>
           
           {/* Messages */}
@@ -161,6 +251,24 @@ export default function ChatWidget() {
                   )}
                   {msg.mode === 'guided' && msg.steps && msg.steps.length > 0 && (
                     <GuidedStepper steps={msg.steps} />
+                  )}
+                  {msg.type === 'bot' && msg.sources && msg.sources.length > 0 && (
+                    <div className="mt-3 pt-2.5 border-t border-border/50">
+                      <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground block mb-1.5">Sources</span>
+                      <div className="flex flex-col gap-1">
+                        {msg.sources.map((src, i) => (
+                          <Link
+                            key={src.article_id || i}
+                            to={`/viewer-page?slug=${src.slug}`}
+                            className="flex items-center gap-1.5 text-xs text-primary hover:underline no-underline truncate"
+                            onClick={() => setIsOpen(false)}
+                          >
+                            <FileText className="w-3 h-3 shrink-0" />
+                            <span className="truncate">{src.title}</span>
+                          </Link>
+                        ))}
+                      </div>
+                    </div>
                   )}
                 </div>
               </div>
