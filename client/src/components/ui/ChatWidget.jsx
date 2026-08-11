@@ -25,7 +25,7 @@ const GuidedStepper = ({ steps }) => {
       <div className="p-3">
         {isComplete ? (
           <div className="flex flex-col items-center justify-center py-4 text-center">
-            <CheckCircle2 className="w-8 h-8 text-primary mb-2" />
+            <CheckCircle2 className="w-8 h-8 text-red-700 mb-2" />
             <p className="text-sm text-foreground font-medium">You have completed all the steps!</p>
             <Button 
               variant="outline" 
@@ -45,7 +45,7 @@ const GuidedStepper = ({ steps }) => {
               <Button 
                 onClick={() => setCurrentStep(prev => prev + 1)}
                 size="sm"
-                className="h-7 text-xs bg-primary hover:bg-primary/90 text-primary-foreground"
+                className="h-7 text-xs bg-red-700 hover:bg-red-800 text-white"
               >
                 {currentStep === steps.length - 1 ? 'Finish' : 'Next Step'}
                 <ChevronRight className="w-3 h-3 ml-1" />
@@ -76,8 +76,6 @@ export default function ChatWidget() {
   };
 
   useEffect(() => {
-    // Whenever the user changes (logging out, or switching accounts directly)
-    // we must clear the active chat state to prevent history leaking.
     setCurrentSessionId(null);
     setMessages([{ id: 1, type: 'bot', text: 'Hi there! How can I help you today?' }]);
   }, [user?.id]);
@@ -102,7 +100,6 @@ export default function ChatWidget() {
     setInput('');
     setIsLoading(true);
 
-    // Build chat history for the backend (last 10 messages for context)
     const history = updatedMessages
       .slice(-10)
       .filter(m => m.text && m.type !== 'bot' || m.id !== 1)
@@ -187,37 +184,39 @@ export default function ChatWidget() {
           style={{ height: '550px', maxHeight: '80vh' }}
         >
           {/* Header */}
-          <div className="bg-primary p-4 rounded-t-2xl flex justify-between items-center text-primary-foreground shadow-md">
+          <div className="bg-red-700 p-4 rounded-t-2xl flex justify-between items-center text-white shadow-md">
             <div className="flex items-center gap-2.5">
-              <div className="bg-primary-foreground/20 p-1.5 rounded-full">
-                <Bot className="w-5 h-5 text-primary-foreground" />
+              <div className="bg-white/20 p-1.5 rounded-full">
+                <Bot className="w-5 h-5 text-white" />
               </div>
               <div>
-                <h3 className="font-semibold text-sm leading-none">Knowledge Assistant</h3>
-                <span className="text-xs text-primary-foreground/80 mt-1 block">Online</span>
+                <h3 className="font-bold text-sm leading-none flex items-center">
+                  tib<span className="text-red-200">ER</span>bu Assistant
+                </h3>
+                <span className="text-xs text-white/80 mt-1 block">Online</span>
               </div>
             </div>
             <div className="flex items-center gap-1">
               <button 
                 onClick={handleNewChat}
                 title="New chat"
-                className="hover:bg-primary-foreground/20 p-1.5 rounded-full transition-colors focus:outline-none"
+                className="hover:bg-white/20 p-1.5 rounded-full transition-colors focus:outline-none text-white"
               >
                 <Plus className="w-4 h-4" />
               </button>
               <button 
                 onClick={() => {
                   setIsOpen(false);
-                  navigate('/chat');
+                  navigate('/chat', { state: { from: location.pathname + location.search } });
                 }}
                 title="Expand to full screen"
-                className="hover:bg-primary-foreground/20 p-1.5 rounded-full transition-colors focus:outline-none"
+                className="hover:bg-white/20 p-1.5 rounded-full transition-colors focus:outline-none text-white"
               >
                 <Maximize2 className="w-4 h-4" />
               </button>
               <button 
                 onClick={() => setIsOpen(false)} 
-                className="hover:bg-primary-foreground/20 p-1.5 rounded-full transition-colors focus:outline-none"
+                className="hover:bg-white/20 p-1.5 rounded-full transition-colors focus:outline-none text-white"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -229,14 +228,14 @@ export default function ChatWidget() {
             {messages.map((msg) => (
               <div key={msg.id} className={`flex ${msg.type === 'user' ? 'justify-end' : 'justify-start'}`}>
                 {msg.type === 'bot' && (
-                  <div className="w-6 h-6 rounded-full bg-muted flex items-center justify-center mr-2 mt-auto mb-1 flex-shrink-0">
-                    <Bot className="w-3.5 h-3.5 text-muted-foreground" />
+                  <div className="w-6 h-6 rounded-full bg-red-100 flex items-center justify-center mr-2 mt-auto mb-1 flex-shrink-0">
+                    <Bot className="w-3.5 h-3.5 text-red-700" />
                   </div>
                 )}
                 <div 
                   className={`max-w-[85%] p-3 text-[0.875rem] leading-relaxed shadow-sm ${
                     msg.type === 'user' 
-                      ? 'bg-primary text-primary-foreground rounded-2xl rounded-br-sm' 
+                      ? 'bg-red-700 text-white rounded-2xl rounded-br-sm' 
                       : 'bg-card border border-border text-card-foreground rounded-2xl rounded-bl-sm'
                   }`}
                 >
@@ -260,7 +259,7 @@ export default function ChatWidget() {
                           <Link
                             key={src.article_id || i}
                             to={`/viewer-page?slug=${src.slug}`}
-                            className="flex items-center gap-1.5 text-xs text-primary hover:underline no-underline truncate"
+                            className="flex items-center gap-1.5 text-xs text-red-700 hover:text-red-800 hover:underline no-underline truncate"
                             onClick={() => setIsOpen(false)}
                           >
                             <FileText className="w-3 h-3 shrink-0" />
@@ -275,11 +274,11 @@ export default function ChatWidget() {
             ))}
             {isLoading && (
               <div className="flex justify-start">
-                <div className="w-6 h-6 rounded-full bg-muted flex items-center justify-center mr-2 mt-auto mb-1 flex-shrink-0">
-                  <Bot className="w-3.5 h-3.5 text-muted-foreground" />
+                <div className="w-6 h-6 rounded-full bg-red-100 flex items-center justify-center mr-2 mt-auto mb-1 flex-shrink-0">
+                  <Bot className="w-3.5 h-3.5 text-red-700" />
                 </div>
                 <div className="bg-card border border-border p-3 rounded-2xl rounded-bl-sm shadow-sm flex items-center gap-2">
-                  <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
+                  <Loader2 className="w-4 h-4 animate-spin text-red-700" />
                   <span className="text-xs text-muted-foreground font-medium">Searching knowledge base...</span>
                 </div>
               </div>
@@ -296,13 +295,13 @@ export default function ChatWidget() {
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && handleSend()}
                 placeholder="Ask me anything..."
-                className="flex-1 rounded-full pl-4 pr-4 h-10 shadow-sm bg-muted/50 focus-visible:ring-ring"
+                className="flex-1 rounded-full pl-4 pr-4 h-10 shadow-sm bg-muted/50 focus-visible:ring-red-700"
               />
               <Button 
                 onClick={handleSend}
                 disabled={!input.trim() || isLoading}
                 size="icon"
-                className="h-10 w-10 rounded-full bg-primary hover:bg-primary/90 text-primary-foreground shadow-md transition-all disabled:opacity-50"
+                className="h-10 w-10 rounded-full bg-red-700 hover:bg-red-800 text-white shadow-md transition-all disabled:opacity-50"
               >
                 <Send className="w-4 h-4 ml-0.5" />
               </Button>
@@ -316,8 +315,8 @@ export default function ChatWidget() {
         onClick={() => setIsOpen(!isOpen)}
         className={`p-4 rounded-full shadow-2xl transition-all duration-300 transform hover:scale-105 ${
           isOpen 
-            ? 'bg-secondary text-secondary-foreground hover:bg-secondary/90' 
-            : 'bg-primary text-primary-foreground hover:shadow-primary/30'
+            ? 'bg-gray-800 text-white hover:bg-gray-900' 
+            : 'bg-red-700 text-white hover:bg-red-800 hover:shadow-red-700/30'
         }`}
       >
         {isOpen ? <X className="w-6 h-6" /> : <MessageSquare className="w-6 h-6" />}

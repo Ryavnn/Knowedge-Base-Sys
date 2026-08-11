@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../../../hooks/authContext';
 import { getToken } from '../../../utils/auth';
 import { MessageSquare, X, Send, Bot, Loader2, ChevronRight, CheckCircle2, FileText, Plus, Menu } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { Button } from '@/components/ui/button';
@@ -24,7 +24,7 @@ const GuidedStepper = ({ steps }) => {
       <div className="p-3">
         {isComplete ? (
           <div className="flex flex-col items-center justify-center py-4 text-center">
-            <CheckCircle2 className="w-8 h-8 text-primary mb-2" />
+            <CheckCircle2 className="w-8 h-8 text-red-700 mb-2" />
             <p className="text-sm text-foreground font-medium">You have completed all the steps!</p>
             <Button variant="outline" size="sm" onClick={() => setCurrentStep(0)} className="mt-3 text-xs h-7">
               Review Steps
@@ -34,7 +34,7 @@ const GuidedStepper = ({ steps }) => {
           <div className="animate-in fade-in slide-in-from-right-4 duration-300">
             <p className="text-sm text-foreground leading-relaxed">{steps[currentStep]}</p>
             <div className="mt-4 flex justify-end">
-              <Button onClick={() => setCurrentStep(prev => prev + 1)} size="sm" className="h-7 text-xs bg-primary hover:bg-primary/90 text-primary-foreground">
+              <Button onClick={() => setCurrentStep(prev => prev + 1)} size="sm" className="h-7 text-xs bg-red-700 hover:bg-red-800 text-white">
                 {currentStep === steps.length - 1 ? 'Finish' : 'Next Step'}
                 <ChevronRight className="w-3 h-3 ml-1" />
               </Button>
@@ -49,6 +49,7 @@ const GuidedStepper = ({ steps }) => {
 export default function ChatPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [sessions, setSessions] = useState([]);
   const [currentSessionId, setCurrentSessionId] = useState(null);
   const [messages, setMessages] = useState([
@@ -61,6 +62,16 @@ export default function ChatPage() {
 
   const base_url = "http://127.0.0.1:5000";
 
+  const handleClose = () => {
+    if (location.state?.from) {
+      navigate(location.state.from);
+    } else if (window.history.length > 2) {
+      navigate(-1);
+    } else {
+      navigate('/');
+    }
+  };
+
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
@@ -70,7 +81,6 @@ export default function ChatPage() {
   }, [messages, isLoading]);
 
   useEffect(() => {
-    // Clear active chat state whenever user identity changes
     setSessions([]);
     setCurrentSessionId(null);
     setMessages([{ id: 1, type: 'bot', text: 'Hi there! How can I help you today?' }]);
@@ -141,7 +151,6 @@ export default function ChatPage() {
     setIsLoading(true);
 
     if (user) {
-      // Authenticated flow
       let sessionId = currentSessionId;
       const token = getToken();
       
@@ -156,7 +165,7 @@ export default function ChatPage() {
             const newSession = await createRes.json();
             sessionId = newSession.id;
             setCurrentSessionId(sessionId);
-            loadSessions(); // refresh sidebar
+            loadSessions();
           }
         }
 
@@ -176,14 +185,13 @@ export default function ChatPage() {
               steps: data.steps,
               sources: data.sources
             }]);
-            if (messages.length <= 1) loadSessions(); // refresh title if it's the first message
+            if (messages.length <= 1) loadSessions();
           }
         }
       } catch (error) {
         setMessages(prev => [...prev, { id: Date.now(), type: 'bot', text: "Network error.", mode: 'plain', steps: [] }]);
       }
     } else {
-      // Ephemeral flow
       const history = messages
         .filter(m => m.text && m.type !== 'bot' || m.id !== 1)
         .slice(-10)
@@ -219,13 +227,13 @@ export default function ChatPage() {
       {/* Sidebar */}
       <div className={`${sidebarOpen ? 'w-64' : 'w-0'} flex-shrink-0 transition-all duration-300 overflow-hidden bg-card border-r border-border flex flex-col`}>
         <div className="p-4 border-b border-border flex items-center justify-between">
-          <h2 className="font-semibold text-foreground flex items-center gap-2">
-            <Bot className="w-5 h-5 text-primary" />
-            Chat History
+          <h2 className="font-bold text-foreground flex items-centeragy">
+            <Bot className="w-5 h-5 text-red-700" />
+            tib<span className="text-red-700">ER</span>bu History
           </h2>
         </div>
         <div className="p-3">
-          <Button onClick={handleNewChat} className="w-full flex items-center gap-2" variant="default">
+          <Button onClick={handleNewChat} className="w-full flex items-center gap-2 bg-red-700 hover:bg-red-800 text-white">
             <Plus className="w-4 h-4" /> New Chat
           </Button>
         </div>
@@ -234,7 +242,7 @@ export default function ChatPage() {
           {!user ? (
             <div className="text-center p-4 text-sm text-muted-foreground bg-muted/50 rounded-lg">
               <p className="mb-2">Log in to save your conversation history.</p>
-              <Link to="/login"><Button variant="outline" size="sm">Log In</Button></Link>
+              <Link to="/login"><Button className="bg-red-700 hover:bg-red-800 text-white" size="sm">Log In</Button></Link>
             </div>
           ) : sessions.length === 0 ? (
             <p className="text-sm text-muted-foreground text-center p-4">No past chats yet.</p>
@@ -243,7 +251,7 @@ export default function ChatPage() {
               <button
                 key={s.id}
                 onClick={() => loadSessionMessages(s.id)}
-                className={`w-full text-left px-3 py-2.5 rounded-lg text-sm truncate transition-colors ${currentSessionId === s.id ? 'bg-primary/10 text-primary font-medium' : 'text-foreground hover:bg-muted'}`}
+                className={`w-full text-left px-3 py-2.5 rounded-lg text-sm truncate transition-colors ${currentSessionId === s.id ? 'bg-red-50 text-red-700 font-semibold border-l-2 border-red-700' : 'text-foreground hover:bg-muted'}`}
               >
                 {s.title}
               </button>
@@ -259,13 +267,13 @@ export default function ChatPage() {
             <button onClick={() => setSidebarOpen(!sidebarOpen)} className="p-1.5 rounded-md hover:bg-muted text-muted-foreground">
               <Menu className="w-5 h-5" />
             </button>
-            <h1 className="font-semibold text-foreground">Knowledge Assistant</h1>
+            <h1 className="font-bold text-foreground flex items-center">
+              tib<span className="text-red-700">ER</span>bu Assistant
+            </h1>
           </div>
-          <Link to="/">
-            <Button variant="ghost" size="icon" title="Back to home">
-              <X className="w-5 h-5" />
-            </Button>
-          </Link>
+          <Button variant="ghost" size="icon" title="Close chat" onClick={handleClose}>
+            <X className="w-5 h-5" />
+          </Button>
         </header>
 
         <main className="flex-1 overflow-y-auto p-4 md:p-8 bg-muted/20">
@@ -273,14 +281,14 @@ export default function ChatPage() {
             {messages.map((msg) => (
               <div key={msg.id} className={`flex ${msg.type === 'user' ? 'justify-end' : 'justify-start'}`}>
                 {msg.type === 'bot' && (
-                  <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center mr-3 mt-0.5 shrink-0">
-                    <Bot className="w-4 h-4 text-primary" />
+                  <div className="w-8 h-8 rounded-full bg-red-100 flex items-center justify-center mr-3 mt-0.5 shrink-0">
+                    <Bot className="w-4 h-4 text-red-700" />
                   </div>
                 )}
                 <div 
                   className={`max-w-[85%] md:max-w-[75%] p-4 text-[0.9375rem] leading-relaxed shadow-sm ${
                     msg.type === 'user' 
-                      ? 'bg-primary text-primary-foreground rounded-2xl rounded-tr-sm' 
+                      ? 'bg-red-700 text-white rounded-2xl rounded-tr-sm' 
                       : 'bg-card border border-border text-card-foreground rounded-2xl rounded-tl-sm'
                   }`}
                 >
@@ -304,7 +312,7 @@ export default function ChatPage() {
                           <Link
                             key={src.article_id || i}
                             to={`/viewer-page?slug=${src.slug}`}
-                            className="flex items-center gap-2 text-sm text-primary hover:underline no-underline"
+                            className="flex items-center gap-2 text-sm text-red-700 hover:text-red-800 hover:underline no-underline"
                           >
                             <FileText className="w-4 h-4 shrink-0" />
                             <span className="truncate">{src.title}</span>
@@ -318,11 +326,11 @@ export default function ChatPage() {
             ))}
             {isLoading && (
               <div className="flex justify-start">
-                <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center mr-3 shrink-0">
-                  <Bot className="w-4 h-4 text-primary" />
+                <div className="w-8 h-8 rounded-full bg-red-100 flex items-center justify-center mr-3 shrink-0">
+                  <Bot className="w-4 h-4 text-red-700" />
                 </div>
                 <div className="bg-card border border-border p-4 rounded-2xl rounded-tl-sm shadow-sm flex items-center gap-3">
-                  <Loader2 className="w-5 h-5 animate-spin text-primary" />
+                  <Loader2 className="w-5 h-5 animate-spin text-red-700" />
                   <span className="text-sm font-medium text-muted-foreground">Thinking...</span>
                 </div>
               </div>
@@ -340,13 +348,13 @@ export default function ChatPage() {
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && handleSend()}
                 placeholder="Ask a question..."
-                className="w-full rounded-2xl pl-4 pr-12 py-3 h-auto min-h-[52px] bg-muted/50 border-border focus-visible:ring-primary shadow-inner"
+                className="w-full rounded-2xl pl-4 pr-12 py-3 h-auto min-h-[52px] bg-muted/50 border-border focus-visible:ring-red-700 shadow-inner"
               />
               <Button 
                 onClick={handleSend}
                 disabled={!input.trim() || isLoading}
                 size="icon"
-                className="absolute right-1.5 bottom-1.5 h-10 w-10 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground shadow-md transition-all disabled:opacity-50"
+                className="absolute right-1.5 bottom-1.5 h-10 w-10 rounded-xl bg-red-700 hover:bg-red-800 text-white shadow-md transition-all disabled:opacity-50"
               >
                 <Send className="w-4 h-4 ml-0.5" />
               </Button>

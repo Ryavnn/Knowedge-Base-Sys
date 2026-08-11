@@ -84,7 +84,7 @@ const HomePage = () => {
   return (
     <div className="min-h-screen flex flex-col font-sans text-gray-900 bg-gray-50">
       <nav className="relative flex justify-between items-center px-6 lg:px-16 py-6 border-b border-gray-200 bg-white z-50">
-        <Link to="/" className="text-2xl font-extrabold text-gray-900 no-underline">TibERBu</Link>
+        <Link to="/" className="text-2xl font-extrabold text-gray-900 no-underline">tib<span className="text-red-700">ER</span>bu</Link>
         <div className="hidden md:flex gap-8 h-full items-center">
           <div className="group flex items-center h-full">
             <button className="flex items-center gap-1.5 text-gray-600 font-semibold text-sm hover:text-gray-900 transition-colors py-6 focus:outline-none">
@@ -138,7 +138,7 @@ const HomePage = () => {
         </div>
         <div className="flex items-center gap-6">
           <Search size={20} className="text-gray-500 cursor-pointer hover:text-gray-900 transition-colors hidden md:block" />
-          <Link to="/login" className="bg-blue-600 text-white px-5 py-2 rounded-md font-medium no-underline hover:bg-blue-700 transition-colors">Log in</Link>
+          <Link to="/login" className="bg-red-700 text-white px-5 py-2 rounded-md font-medium no-underline hover:bg-red-800 transition-colors">Log in</Link>
         </div>
       </nav>
 
