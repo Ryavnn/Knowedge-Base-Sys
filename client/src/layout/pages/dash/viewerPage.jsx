@@ -7,6 +7,7 @@ import ArticleDisplay from "@/layout/ui/article-display";
 import DynamicBreadcrumb from "@/components/ui/DynamicBreadcrumb";
 import { useSearchParams } from "react-router-dom";
 import { Home } from "lucide-react";
+import { BASE_URL } from "@/config";
 
 const ViewerPage = () => {
   const [products, setProducts] = useState([]);
@@ -18,7 +19,7 @@ const ViewerPage = () => {
   useEffect(() => {
     const fetchProducts = async () => {
       try {
-        const res = await fetch("http://localhost:5000/api/v1/products");
+        const res = await fetch(`${BASE_URL}/api/v1/products`);
         const data = await res.json();
         setProducts(data);
         if (data.length > 0) {
@@ -36,7 +37,7 @@ const ViewerPage = () => {
   useEffect(() => {
     const fetchContent = async () => {
       try {
-        const catRes = await fetch(`http://localhost:5000/api/v1/categories`);
+        const catRes = await fetch(`${BASE_URL}/api/v1/categories`);
         const catData = await catRes.json();
         setCategories(catData);
         
@@ -46,7 +47,7 @@ const ViewerPage = () => {
             headers["Authorization"] = `Bearer ${token}`;
         }
         
-        const artRes = await fetch(`http://localhost:5000/api/v1/articles`, {
+        const artRes = await fetch(`${BASE_URL}/api/v1/articles`, {
             headers
         });
         const artData = await artRes.json();

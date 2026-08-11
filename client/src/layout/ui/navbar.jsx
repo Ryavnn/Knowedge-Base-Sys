@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { Search, Loader2, FileText, Filter, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { BASE_URL } from "@/config";
 
 const Navbar = () => {
   const [query, setQuery] = useState("");
@@ -22,7 +23,7 @@ const Navbar = () => {
 
   // Fetch Products
   useEffect(() => {
-    fetch("http://localhost:5000/api/v1/products")
+    fetch(`${BASE_URL}/api/v1/products`)
       .then((r) => r.json())
       .then(setProducts)
       .catch(console.error);
@@ -35,7 +36,7 @@ const Navbar = () => {
       setSelectedCategory("");
       return;
     }
-    fetch(`http://localhost:5000/api/v1/categories?product_id=${selectedProduct}`)
+    fetch(`${BASE_URL}/api/v1/categories?product_id=${selectedProduct}`)
       .then((r) => r.json())
       .then(setCategories)
       .catch(console.error);
@@ -51,7 +52,7 @@ const Navbar = () => {
     const delayDebounceFn = setTimeout(async () => {
       setIsSearching(true);
       try {
-        let url = `http://localhost:5000/api/v1/articles/search?q=${encodeURIComponent(query)}`;
+        let url = `${BASE_URL}/api/v1/articles/search?q=${encodeURIComponent(query)}`;
         if (selectedType) url += `&type=${encodeURIComponent(selectedType)}`;
         if (selectedProduct) url += `&product_id=${encodeURIComponent(selectedProduct)}`;
         if (selectedCategory) url += `&category_id=${encodeURIComponent(selectedCategory)}`;

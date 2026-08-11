@@ -1,10 +1,9 @@
 import {  createContext, useContext, useState, useEffect } from "react";
 import { removeToken, saveToken, getToken } from "../utils/auth";
 import {registerUser, loginUser, logoutUser} from "../services/authServices"
+import { BASE_URL as base_url } from "@/config";
 
 const AuthContext = createContext();
-
-const base_url = "http://127.0.0.1:5000"
 
 export const AuthProvider = ({children}) =>{
     const [user, setUser] = useState(null)

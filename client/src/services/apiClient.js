@@ -1,8 +1,5 @@
 import { getToken } from "@/utils/auth"
-
-const BASE_URL = "http://127.0.0.1:5000/"
-
-
+import { BASE_URL } from "@/config"
 
 export const apiClient = async(endpoint, options={}) => {
     const token = getToken()
@@ -29,7 +26,8 @@ export const apiClient = async(endpoint, options={}) => {
         delete config.headers["Content-Type"]
     }
 
-    const response = await fetch(`${BASE_URL}${endpoint}`, config)
+    const url = endpoint.startsWith("http") ? endpoint : `${BASE_URL.replace(/\/$/, '')}/${endpoint.replace(/^\//, '')}`
+    const response = await fetch(url, config)
 
     if(!response.ok){
         let errorMessage = "Request failed"

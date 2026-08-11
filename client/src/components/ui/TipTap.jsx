@@ -14,6 +14,7 @@ import { TableCell } from "@tiptap/extension-table-cell";
 import { TableHeader } from "@tiptap/extension-table-header";
 import { useMemo, useRef, useState, useEffect } from "react";
 import { uploadMedia } from "@/services/articleServices";
+import { BASE_URL } from "@/config";
 import {
   Bold,
   Italic,
@@ -214,7 +215,7 @@ const Tiptap = ({
   useEffect(() => {
     const fetchProducts = async () => {
       try {
-        const res = await fetch("http://127.0.0.1:5000/api/v1/products");
+        const res = await fetch(`${BASE_URL}/api/v1/products`);
         const data = await res.json();
         setProducts(data);
         if (data.length > 0 && !initialProductId) {
@@ -234,7 +235,7 @@ const Tiptap = ({
     }
     const fetchCategories = async () => {
       try {
-        const res = await fetch(`http://127.0.0.1:5000/api/v1/categories?product_id=${productId}`);
+        const res = await fetch(`${BASE_URL}/api/v1/categories?product_id=${productId}`);
         const data = await res.json();
         setCategories(data);
         if (data.length > 0 && !initialCategoryId) {

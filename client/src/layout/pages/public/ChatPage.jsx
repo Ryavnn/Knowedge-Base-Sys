@@ -7,6 +7,7 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { BASE_URL as base_url } from '@/config';
 
 const GuidedStepper = ({ steps }) => {
   const [currentStep, setCurrentStep] = useState(0);
@@ -59,8 +60,6 @@ export default function ChatPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const messagesEndRef = useRef(null);
-
-  const base_url = "http://127.0.0.1:5000";
 
   const handleClose = () => {
     if (location.state?.from) {

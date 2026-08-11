@@ -1,8 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Search, User, CalendarDays, CreditCard, Folder, FileText, Package, ChevronDown } from 'lucide-react';
-
-const BASE_URL = "http://127.0.0.1:5000";
+import { BASE_URL } from '@/config';
 
 const HomePage = () => {
   const [categories, setCategories] = useState([]);

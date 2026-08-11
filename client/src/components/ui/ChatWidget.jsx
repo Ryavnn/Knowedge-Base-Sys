@@ -7,6 +7,7 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { BASE_URL } from '@/config';
 
 const GuidedStepper = ({ steps }) => {
   const [currentStep, setCurrentStep] = useState(0);
@@ -114,7 +115,7 @@ export default function ChatWidget() {
         const token = getToken();
         
         if (!sessionId) {
-          const createRes = await fetch('http://127.0.0.1:5000/api/v1/chat/sessions', {
+          const createRes = await fetch(`${BASE_URL}/api/v1/chat/sessions`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
             body: JSON.stringify({ title: "New Chat" })
@@ -127,7 +128,7 @@ export default function ChatWidget() {
         }
 
         if (sessionId) {
-          const res = await fetch(`http://127.0.0.1:5000/api/v1/chat/sessions/${sessionId}/messages`, {
+          const res = await fetch(`${BASE_URL}/api/v1/chat/sessions/${sessionId}/messages`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
             body: JSON.stringify({ content: userMessage.text })
@@ -143,7 +144,7 @@ export default function ChatWidget() {
           }]);
         }
       } else {
-        const res = await fetch('http://127.0.0.1:5000/api/v1/widget/chat', {
+        const res = await fetch(`${BASE_URL}/api/v1/widget/chat`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ query: userMessage.text, history })

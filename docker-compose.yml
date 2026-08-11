@@ -25,18 +25,17 @@ services:
     build:
       context: ./server
       dockerfile: Dockerfile
+    image: ryvann/knowledge-base:latest
     container_name: kb_server
     restart: unless-stopped
     env_file:
       - ./server/.env
     environment:
-      # Override DATABASE_URL so it points to the db service, not localhost
       DATABASE_URL: postgresql://postgres:admin@db:5432/knowledge_db
       FLASK_ENV: development
     ports:
       - "5000:5000"
     volumes:
-      # Persist uploaded files outside the container
       - ./server/uploads:/app/uploads
     depends_on:
       db:

@@ -1,6 +1,5 @@
 import { getToken } from "../utils/auth";
-
-const base_url = "http://127.0.0.1:5000";
+import { BASE_URL as base_url } from "@/config";
 
 const authHeaders = () => ({
   "Content-Type": "application/json",

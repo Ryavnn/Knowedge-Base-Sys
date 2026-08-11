@@ -1,6 +1,5 @@
 import { getToken } from "../utils/auth"
-
-const base_url = "http://127.0.0.1:5000"
+import { BASE_URL as base_url } from "@/config"
 
 export const registerUser = async (userData) => {
     const response = await fetch(`${base_url}/api/v1/auth/register`, {

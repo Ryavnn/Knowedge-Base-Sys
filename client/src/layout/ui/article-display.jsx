@@ -3,6 +3,7 @@ import { useSearchParams, useNavigate } from "react-router-dom";
 import { Separator } from "@/components/ui/separator";
 import { Loader2, Calendar, User, Tag, ArrowLeft, ArrowRight } from "lucide-react";
 import ArticleFeedbackPanel from "@/components/ui/ArticleFeedbackPanel";
+import { BASE_URL } from "@/config";
 
 const ArticleDisplay = () => {
   const [searchParams] = useSearchParams();
@@ -89,7 +90,7 @@ const ArticleDisplay = () => {
             headers["Authorization"] = `Bearer ${token}`;
         }
 
-        const res = await fetch(`http://localhost:5000/api/v1/articles/${slug}`, {
+        const res = await fetch(`${BASE_URL}/api/v1/articles/${slug}`, {
           headers
         });
         
