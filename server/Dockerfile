@@ -3,6 +3,7 @@ FROM python:3.11-slim
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
 ENV FLASK_ENV=production
+ENV FLASK_APP=run.py
 
 WORKDIR /app
 
@@ -18,4 +19,4 @@ COPY . .
 
 EXPOSE 10000
 
-CMD ["sh", "-c", "flask db upgrade && exec gunicorn --bind 0.0.0.0:${PORT:-10000} --workers 1 --threads 2 run:app"]
+CMD ["sh", "-c", "python -m flask db upgrade && exec gunicorn --bind 0.0.0.0:${PORT:-10000} --workers 1 --threads 2 run:app"]

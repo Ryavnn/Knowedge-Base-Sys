@@ -15,7 +15,9 @@ class Config:
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     
     # CORS Configuration
-    CORS_ORIGINS = os.environ.get("CORS_ORIGINS", "*").split(",")
+    _cors_raw = os.environ.get("CORS_ORIGINS", "*")
+    CORS_ORIGINS = "*" if _cors_raw.strip() == "*" else [o.strip() for o in _cors_raw.split(",") if o.strip()]
+
     
     # JWT Configuration
     JWT_SECRET_KEY = os.environ.get("JWT_SECRET_KEY")

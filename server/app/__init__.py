@@ -75,7 +75,13 @@ def create_app(config_name=None):
 
     
     # Configure CORS using settings from config
-    cors.init_app(app, resources={r"/api/*": {"origins": app.config.get("CORS_ORIGINS", "*")}})
+    cors.init_app(
+        app,
+        resources={r"/api/*": {"origins": app.config.get("CORS_ORIGINS", "*")}},
+        supports_credentials=True,
+        expose_headers=["Authorization"],
+        allow_headers=["Content-Type", "Authorization"],
+    )
     
     # Configure rate limiter (Limiter)
     limiter.init_app(app)
@@ -155,6 +161,18 @@ def create_app(config_name=None):
             logging.info("APScheduler: Elasticsearch sync job registered (every 5 minutes).")
         except Exception as sched_exc:
             logging.warning("APScheduler for Elasticsearch could not start: %s", sched_exc)
+
+    # ── Health check endpoint (used by Railway/Render deploy checks) ──────
+    from flask import jsonify
+    from sqlalchemy import text as sa_text
+
+    @app.route("/health")
+    def health():
+        try:
+            db.session.execute(sa_text("SELECT 1"))
+            return jsonify({"status": "ok"}), 200
+        except Exception as exc:
+            return jsonify({"status": "error", "detail": str(exc)}), 503
 
     logging.info(f"Flask Application initialized with config mode: {config_name}")
 
