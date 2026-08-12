@@ -4,6 +4,8 @@ import { Search, Info, ChevronDown } from 'lucide-react';
 import changelogServices from '../../../services/changelogServices';
 import productServices from '../../../services/productServices';
 
+import PublicNavbar from '../../ui/PublicNavbar';
+
 const ChangelogPage = () => {
   const [changelogs, setChangelogs] = useState([]);
   const [products, setProducts] = useState([]);
@@ -45,20 +47,7 @@ const ChangelogPage = () => {
 
   return (
     <div className="min-h-screen flex flex-col font-sans text-gray-900 bg-white">
-      {/* Main Navbar */}
-      <nav className="relative flex justify-between items-center px-6 lg:px-16 py-6 bg-white z-50">
-        <Link to="/" className="text-2xl font-extrabold text-gray-900 no-underline">tib<span className="text-red-700">ER</span>bu</Link>
-        <div className="hidden md:flex gap-8 h-full items-center">
-          <Link to="/viewer-page" className="text-gray-600 font-semibold text-sm hover:text-gray-900 transition-colors py-6">Documentation</Link>
-          <Link to="#" className="text-gray-600 font-semibold text-sm hover:text-gray-900 transition-colors py-6">Support</Link>
-          <Link to="#" className="text-gray-600 font-semibold text-sm hover:text-gray-900 transition-colors py-6">Releases</Link>
-          <Link to="/changelog" className="text-gray-900 font-semibold text-sm transition-colors py-6 border-b-2 border-gray-900">Changelog</Link>
-        </div>
-        <div className="flex items-center gap-6">
-          <Search size={20} className="text-gray-500 cursor-pointer hover:text-gray-900 transition-colors hidden md:block" />
-          <Link to="/login" className="bg-red-700 text-white px-5 py-2 rounded-md font-medium no-underline hover:bg-red-800 transition-colors">Log in</Link>
-        </div>
-      </nav>
+      <PublicNavbar />
 
       <main className="flex-1 w-full flex flex-col">
         {/* Secondary Navbar (Products) */}

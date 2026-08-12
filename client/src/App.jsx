@@ -8,6 +8,7 @@ import EditorDashboard from './layout/pages/dash/editorDashboard'
 import Login from './layout/pages/auth/login'
 import Register from './layout/pages/auth/register'
 import ResetPassword from './layout/pages/auth/resetPassword'
+import SupportPage from './layout/pages/public/SupportPage'
 import HomePage from './layout/pages/public/HomePage'
 import RoleBasedRoute from './layout/pages/auth/RoleBasedRoute'
 import CreateArticle from './components/editor/createArticle'
@@ -37,6 +38,7 @@ function App() {
           <Routes>
             <Route path="/" element={<HomePage />} />
             <Route path="/changelog" element={<ChangelogPage />} />
+            <Route path="/support" element={<SupportPage />} />
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
             <Route path="/reset-password" element={<ResetPassword />} />

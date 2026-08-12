@@ -3,6 +3,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Search, User, CalendarDays, CreditCard, Folder, FileText, Package, ChevronDown } from 'lucide-react';
 import { BASE_URL } from '@/config';
 
+import PublicNavbar from '../../ui/PublicNavbar';
+
 const HomePage = () => {
   const [categories, setCategories] = useState([]);
   const [products, setProducts] = useState([]);
@@ -82,64 +84,7 @@ const HomePage = () => {
 
   return (
     <div className="min-h-screen flex flex-col font-sans text-gray-900 bg-gray-50">
-      <nav className="relative flex justify-between items-center px-6 lg:px-16 py-6 border-b border-gray-200 bg-white z-50">
-        <Link to="/" className="text-2xl font-extrabold text-gray-900 no-underline">tib<span className="text-red-700">ER</span>bu</Link>
-        <div className="hidden md:flex gap-8 h-full items-center">
-          <div className="group flex items-center h-full">
-            <button className="flex items-center gap-1.5 text-gray-600 font-semibold text-sm hover:text-gray-900 transition-colors py-6 focus:outline-none">
-              Products
-              <ChevronDown size={14} className="text-gray-500 group-hover:rotate-180 transition-transform duration-200" />
-            </button>
-            
-            {/* Full-width Dropdown Panel */}
-            <div className="absolute top-[100%] left-0 w-full bg-white shadow-md opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50 border-b border-gray-200">
-              <div className="w-full flex">
-                {/* Left Panel */}
-                <div className="w-1/2 lg:w-[45%] bg-[#fafafa] p-10 lg:pl-24 flex flex-col justify-center">
-                  <div className="max-w-sm ml-auto mr-10 w-full">
-                    <h3 className="text-[22px] font-medium text-gray-900 mb-6 leading-snug">Explore our next<br/>generation products</h3>
-                    <Link to="/viewer-page" className="bg-[#f1f3f4] hover:bg-[#e8eaed] text-gray-900 text-[13px] font-medium py-2 px-5 rounded-full w-max transition-colors no-underline inline-block">
-                      See overview
-                    </Link>
-                  </div>
-                </div>
-                
-                {/* Right Panel */}
-                <div className="w-1/2 lg:w-[55%] p-10 lg:pr-24 bg-white border-l border-gray-100">
-                  <div className="max-w-2xl mr-auto ml-10 w-full">
-                    <h4 className="text-[13px] text-gray-500 mb-5 font-normal tracking-wide">Products</h4>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      {products.length > 0 ? (
-                        products.slice(0, 6).map(prod => (
-                          <Link to={`/viewer-page?product=${prod.id}`} key={prod.id} className="flex items-center gap-3 group/item no-underline">
-                            <div className="text-gray-700 group-hover/item:text-red-700 transition-colors">
-                              <Package size={18} strokeWidth={1.5} />
-                            </div>
-                            <span className="text-[15px] font-normal text-gray-800 group-hover/item:text-red-700 transition-colors">
-                              {prod.name}
-                            </span>
-                          </Link>
-                        ))
-                      ) : (
-                        <span className="text-sm text-gray-500">Loading products...</span>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <Link to="/viewer-page" className="text-gray-600 font-semibold text-sm hover:text-gray-900 transition-colors py-6">Documentation</Link>
-          <Link to="#" className="text-gray-600 font-semibold text-sm hover:text-gray-900 transition-colors py-6">Support</Link>
-          <Link to="#" className="text-gray-600 font-semibold text-sm hover:text-gray-900 transition-colors py-6">Releases</Link>
-          <Link to="/changelog" className="text-gray-600 font-semibold text-sm hover:text-gray-900 transition-colors py-6">Changelog</Link>
-        </div>
-        <div className="flex items-center gap-6">
-          <Search size={20} className="text-gray-500 cursor-pointer hover:text-gray-900 transition-colors hidden md:block" />
-          <Link to="/login" className="bg-red-700 text-white px-5 py-2 rounded-md font-medium no-underline hover:bg-red-800 transition-colors">Log in</Link>
-        </div>
-      </nav>
+      <PublicNavbar />
 
       <main className="flex-1">
         <section className="text-center py-16 md:py-24 px-6 md:px-8">
@@ -252,7 +197,7 @@ const HomePage = () => {
         <p className="text-gray-900 font-semibold">© 2026 KnowledgeBase System. All rights reserved.</p>
         <div className="flex flex-wrap justify-center gap-6 md:gap-8">
           <Link to="#" className="text-gray-600 text-sm font-medium hover:text-gray-900 transition-colors">Categories</Link>
-          <Link to="#" className="text-gray-600 text-sm font-medium hover:text-gray-900 transition-colors">Support</Link>
+          <Link to="/support" className="text-gray-600 text-sm font-medium hover:text-gray-900 transition-colors">Support</Link>
           <Link to="#" className="text-gray-600 text-sm font-medium hover:text-gray-900 transition-colors">Privacy Policy</Link>
           <Link to="#" className="text-gray-600 text-sm font-medium hover:text-gray-900 transition-colors">Terms of Service</Link>
           <Link to="#" className="text-gray-600 text-sm font-medium hover:text-gray-900 transition-colors">Company</Link>
