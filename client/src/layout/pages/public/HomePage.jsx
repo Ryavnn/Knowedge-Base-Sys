@@ -112,10 +112,10 @@ const HomePage = () => {
                       {products.length > 0 ? (
                         products.slice(0, 6).map(prod => (
                           <Link to={`/viewer-page?product=${prod.id}`} key={prod.id} className="flex items-center gap-3 group/item no-underline">
-                            <div className="text-gray-700 group-hover/item:text-blue-600 transition-colors">
+                            <div className="text-gray-700 group-hover/item:text-red-700 transition-colors">
                               <Package size={18} strokeWidth={1.5} />
                             </div>
-                            <span className="text-[15px] font-normal text-gray-800 group-hover/item:text-blue-600 transition-colors">
+                            <span className="text-[15px] font-normal text-gray-800 group-hover/item:text-red-700 transition-colors">
                               {prod.name}
                             </span>
                           </Link>
@@ -195,11 +195,11 @@ const HomePage = () => {
           
           <div className="flex items-center justify-center gap-3 mt-8 flex-wrap">
             <span className="text-gray-500 text-sm hidden sm:inline-block">Popular:</span>
-            <button className="bg-transparent border border-gray-200 px-4 py-2 rounded-full text-gray-600 text-sm cursor-pointer transition-all hover:border-blue-600 hover:text-blue-600 hover:bg-blue-50">Patient Registration</button>
-            <button className="bg-transparent border border-gray-200 px-4 py-2 rounded-full text-gray-600 text-sm cursor-pointer transition-all hover:border-blue-600 hover:text-blue-600 hover:bg-blue-50">Reset Password</button>
-            <button className="bg-transparent border border-gray-200 px-4 py-2 rounded-full text-gray-600 text-sm cursor-pointer transition-all hover:border-blue-600 hover:text-blue-600 hover:bg-blue-50 hidden sm:inline-block">Inventory Reports</button>
-            <button className="bg-transparent border border-gray-200 px-4 py-2 rounded-full text-gray-600 text-sm cursor-pointer transition-all hover:border-blue-600 hover:text-blue-600 hover:bg-blue-50 hidden md:inline-block">Billing Module</button>
-            <button className="bg-transparent border border-gray-200 px-4 py-2 rounded-full text-gray-600 text-sm cursor-pointer transition-all hover:border-blue-600 hover:text-blue-600 hover:bg-blue-50 hidden lg:inline-block">Appointments</button>
+            <button className="bg-transparent border border-gray-200 px-4 py-2 rounded-full text-gray-600 text-sm cursor-pointer transition-all hover:border-red-700 hover:text-red-700 hover:bg-red-50">Patient Registration</button>
+            <button className="bg-transparent border border-gray-200 px-4 py-2 rounded-full text-gray-600 text-sm cursor-pointer transition-all hover:border-red-700 hover:text-red-700 hover:bg-red-50">Reset Password</button>
+            <button className="bg-transparent border border-gray-200 px-4 py-2 rounded-full text-gray-600 text-sm cursor-pointer transition-all hover:border-red-700 hover:text-red-700 hover:bg-red-50 hidden sm:inline-block">Inventory Reports</button>
+            <button className="bg-transparent border border-gray-200 px-4 py-2 rounded-full text-gray-600 text-sm cursor-pointer transition-all hover:border-red-700 hover:text-red-700 hover:bg-red-50 hidden md:inline-block">Billing Module</button>
+            <button className="bg-transparent border border-gray-200 px-4 py-2 rounded-full text-gray-600 text-sm cursor-pointer transition-all hover:border-red-700 hover:text-red-700 hover:bg-red-50 hidden lg:inline-block">Appointments</button>
           </div>
         </section>
 
@@ -210,10 +210,10 @@ const HomePage = () => {
             {products.length > 0 ? (
               products.map(prod => (
                 <Link to={`/viewer-page?product=${prod.id}`} className="bg-white border border-gray-200 rounded-2xl p-6 md:p-8 transition-all hover:-translate-y-1 hover:shadow-lg flex flex-col group no-underline" key={prod.id}>
-                  <div className="bg-gray-50 w-12 h-12 rounded-xl flex items-center justify-center mb-6 text-gray-600 group-hover:bg-blue-50 group-hover:text-blue-600 transition-colors">
+                  <div className="bg-gray-50 w-12 h-12 rounded-xl flex items-center justify-center mb-6 text-gray-600 group-hover:bg-red-50 group-hover:text-red-700 transition-colors">
                     <Package size={24} />
                   </div>
-                  <h3 className="text-xl md:text-2xl font-semibold mb-3 md:mb-4 text-gray-900 group-hover:text-blue-600 transition-colors">{prod.name}</h3>
+                  <h3 className="text-xl md:text-2xl font-semibold mb-3 md:mb-4 text-gray-900 group-hover:text-red-700 transition-colors">{prod.name}</h3>
                   <p className="text-gray-500 leading-relaxed mb-4 flex-grow">{prod.description || "No description provided."}</p>
                 </Link>
               ))
@@ -232,10 +232,10 @@ const HomePage = () => {
             {categories.length > 0 ? (
               categories.slice(0, 6).map(cat => (
                 <Link to={`/viewer-page?category=${cat.id}`} className="bg-white border border-gray-200 rounded-2xl p-6 md:p-8 transition-all hover:-translate-y-1 hover:shadow-lg flex flex-col group no-underline" key={cat.id}>
-                  <div className="bg-gray-50 w-12 h-12 rounded-xl flex items-center justify-center mb-6 text-gray-600 group-hover:bg-blue-50 group-hover:text-blue-600 transition-colors">
+                  <div className="bg-gray-50 w-12 h-12 rounded-xl flex items-center justify-center mb-6 text-gray-600 group-hover:bg-red-50 group-hover:text-red-700 transition-colors">
                     {getCategoryIcon(cat.name)}
                   </div>
-                  <h3 className="text-xl md:text-2xl font-semibold mb-3 md:mb-4 text-gray-900 group-hover:text-blue-600 transition-colors">{cat.name}</h3>
+                  <h3 className="text-xl md:text-2xl font-semibold mb-3 md:mb-4 text-gray-900 group-hover:text-red-700 transition-colors">{cat.name}</h3>
                   <p className="text-gray-500 leading-relaxed mb-4 flex-grow">{cat.description || "No description provided."}</p>
                 </Link>
               ))

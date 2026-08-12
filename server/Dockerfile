@@ -17,6 +17,8 @@ RUN pip install --upgrade pip && pip install --no-cache-dir -r requirements.txt
 
 COPY . .
 
+RUN chmod +x start.sh
+
 EXPOSE 10000
 
-CMD ["sh", "-c", "python -m flask db upgrade && exec gunicorn --bind 0.0.0.0:${PORT:-10000} --workers 1 --threads 2 run:app"]
+CMD ["./start.sh"]
