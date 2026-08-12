@@ -14,7 +14,7 @@ import {
   SidebarMenuSubButton,
 } from "@/components/ui/sidebar";
 import { Collapsible, CollapsibleTrigger, CollapsibleContent } from "@/components/ui/collapsible";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams, useLocation } from "react-router-dom";
 import { useAuth } from "../../hooks/authContext";
 import { Separator } from "@/components/ui/separator";
 import { Settings, LogOut, Activity, ChevronDown, ChevronRight, Home } from "lucide-react";
@@ -22,6 +22,8 @@ import { Settings, LogOut, Activity, ChevronDown, ChevronRight, Home } from "luc
 const AppSidebar = ({ data, categories = [], articles = [], products = [], selectedProduct, onSelectProduct }) => {
   const { logout, user } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const currentPath = location.pathname;
   const [searchParams] = useSearchParams();
   const currentSlug = searchParams.get("slug");
 
@@ -45,11 +47,11 @@ const AppSidebar = ({ data, categories = [], articles = [], products = [], selec
   return (
     <Sidebar className="h-screen border-r">
       <SidebarHeader className="flex flex-col gap-4 p-4 pb-0">
-        <div className="flex flex-row items-center px-1">
+        <Link to="/" className="flex flex-row items-center px-1 hover:opacity-80 transition-opacity w-fit">
             <h1 className="text-3xl font-bold text-foreground">
               tib<span className="text-red-700">ER</span>bu
             </h1>
-        </div>
+        </Link>
       </SidebarHeader>
 
       <SidebarContent className="flex-1 overflow-y-auto overflow-x-hidden px-2 mt-4 gap-4">
@@ -65,7 +67,12 @@ const AppSidebar = ({ data, categories = [], articles = [], products = [], selec
                     const ItemIcon = subItem.icon || FileText;
                     return (
                       <SidebarMenuItem key={subItem.url} className="list-none">
-                        <SidebarMenuButton asChild tooltip={subItem.title} className="hover:bg-secondary/80 rounded-md transition-colors">
+                        <SidebarMenuButton 
+                          asChild 
+                          isActive={currentPath === subItem.url || (currentPath.startsWith(subItem.url) && subItem.url !== '/')} 
+                          tooltip={subItem.title} 
+                          className="hover:bg-secondary/80 rounded-md transition-colors"
+                        >
                           <Link to={subItem.url} className="flex items-center gap-3">
                             <ItemIcon className="size-4 shrink-0 text-muted-foreground" />
                             <span className="truncate font-medium text-sm">
@@ -162,8 +169,8 @@ const AppSidebar = ({ data, categories = [], articles = [], products = [], selec
         <SidebarFooter className="p-3">
           <SidebarMenu className="list-none">
             <SidebarMenuItem>
-              <SidebarMenuButton asChild tooltip="Settings" className="rounded-md">
-                <Link to="/settings" className="flex items-center gap-3">
+              <SidebarMenuButton asChild isActive={currentPath.startsWith('/settings')} tooltip="Settings" className="rounded-md">
+                <Link to="/settings" className="w-full flex items-center gap-3">
                   <Settings className="size-4 shrink-0 text-muted-foreground" />
                   <span className="font-medium text-sm">Settings</span>
                 </Link>
@@ -176,7 +183,7 @@ const AppSidebar = ({ data, categories = [], articles = [], products = [], selec
               <SidebarMenuButton
                 onClick={handleLogout}
                 tooltip="Log out"
-                className="text-destructive hover:bg-destructive/10 hover:text-destructive flex items-center gap-3 rounded-md transition-colors"
+                className="w-full text-destructive hover:bg-destructive/10 hover:text-destructive flex items-center gap-3 rounded-md transition-colors"
               >
                 <LogOut className="size-4 shrink-0" />
                 <span className="font-medium text-sm">Log out</span>
@@ -189,7 +196,7 @@ const AppSidebar = ({ data, categories = [], articles = [], products = [], selec
           <SidebarMenu className="list-none">
             <SidebarMenuItem>
               <SidebarMenuButton asChild tooltip="Log in" className="rounded-md bg-primary text-primary-foreground hover:bg-primary/90 transition-colors">
-                <Link to="/login" className="flex items-center justify-center gap-2">
+                <Link to="/login" className="w-full flex items-center justify-center gap-2">
                   <span className="font-medium text-sm">Log in</span>
                 </Link>
               </SidebarMenuButton>

@@ -67,7 +67,7 @@ const ViewerPage = () => {
 
   const [searchParams, setSearchParams] = useSearchParams();
 
-  // Auto-route to first article if no slug is provided
+  // Auto-route to default article if no slug is provided
   useEffect(() => {
     if (!searchParams.get("slug") && articles.length > 0) {
       let targetArticle = articles[0];
@@ -81,6 +81,12 @@ const ViewerPage = () => {
       } else if (targetProduct) {
          const prodArticle = articles.find(a => a.product_id === targetProduct);
          if (prodArticle) targetArticle = prodArticle;
+      } else {
+         // If no specific product/category is requested, look for a "Home" article first
+         const homeArticle = articles.find(a => a.slug === 'home' || a.title.toLowerCase() === 'home');
+         if (homeArticle) {
+             targetArticle = homeArticle;
+         }
       }
 
       setSearchParams({ slug: targetArticle.slug }, { replace: true });

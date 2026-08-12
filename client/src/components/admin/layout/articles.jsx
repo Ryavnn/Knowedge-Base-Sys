@@ -5,7 +5,7 @@ import {
   RefreshCw, Star, X, ShieldCheck, User, Calendar
 } from "lucide-react";
 import {
-  listArticles, getArticle, approveArticle, rejectArticle, archiveArticle, requestChanges
+  listArticles, getArticle, approveArticle, rejectArticle, archiveArticle, requestChanges, getArticleVersions
 } from "@/services/articleServices";
 import { createEditorialReview } from "@/services/feedbackServices";
 
@@ -46,6 +46,7 @@ const isStale = (article) => {
 
 const ArticleReviewModal = ({ slug, isOpen, onClose, onSuccess }) => {
   const [article, setArticle] = useState(null);
+  const [versions, setVersions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -64,6 +65,14 @@ const ArticleReviewModal = ({ slug, isOpen, onClose, onSuccess }) => {
       try {
         const data = await getArticle(slug);
         setArticle(data);
+        
+        try {
+          const vData = await getArticleVersions(data.id);
+          setVersions(vData.versions || []);
+        } catch(e) {
+          console.error("Failed to fetch versions:", e);
+        }
+
         // Reset form
         setOutcome("approved");
         setReviewNote("");
@@ -305,6 +314,31 @@ const ArticleReviewModal = ({ slug, isOpen, onClose, onSuccess }) => {
                     {submitting ? <Loader2 className="size-4 animate-spin" /> : <Archive className="size-4" />}
                     {submitting ? "Archiving..." : "Archive Article"}
                   </button>
+                </div>
+              )}
+
+              {/* Version History Box */}
+              {versions.length > 0 && (
+                <div className="bg-card border border-border rounded-xl p-4 space-y-3 shadow-sm">
+                  <h3 className="font-semibold text-sm flex items-center gap-2 border-b border-border pb-2 text-foreground">
+                    <Clock className="size-4 text-primary" />
+                    Version History
+                  </h3>
+                  <div className="space-y-3 max-h-48 overflow-y-auto pr-2">
+                    {[...versions].reverse().map((v) => (
+                      <div key={v.id} className="flex flex-col gap-1 text-sm border-l-2 border-primary/40 pl-3 py-1">
+                        <div className="flex items-center justify-between">
+                          <span className="font-medium text-foreground">v{v.version_number}</span>
+                          <span className="text-[10px] text-muted-foreground">{formatDate(v.created_at)}</span>
+                        </div>
+                        {v.change_summary && (
+                          <p className="text-xs text-muted-foreground italic truncate" title={v.change_summary}>
+                            "{v.change_summary}"
+                          </p>
+                        )}
+                      </div>
+                    ))}
+                  </div>
                 </div>
               )}
 

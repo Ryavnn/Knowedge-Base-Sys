@@ -17,6 +17,7 @@ const Navbar = () => {
   
   const [isAdvancedFilterOpen, setIsAdvancedFilterOpen] = useState(false);
   const filterRef = useRef(null);
+  const inputRef = useRef(null);
   
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
@@ -41,6 +42,20 @@ const Navbar = () => {
       .then(setCategories)
       .catch(console.error);
   }, [selectedProduct]);
+
+  // Handle Ctrl+K / Cmd+K shortcut
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "k") {
+        e.preventDefault();
+        if (inputRef.current) {
+          inputRef.current.focus();
+        }
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
 
   // Debounce search input and query Elasticsearch
   useEffect(() => {
@@ -96,16 +111,20 @@ const Navbar = () => {
           <div className="relative flex items-center">
             <Search className="absolute left-3 size-4 text-muted-foreground" />
             <Input 
+              ref={inputRef}
               type="search" 
-              placeholder="Search articles (Elasticsearch)..."
-              className="pl-9 pr-10 w-full bg-background border-border/60 focus-visible:ring-1"
+              placeholder="Search articles... (Ctrl+K)"
+              className="pl-9 pr-14 w-full bg-background border-border/60 focus-visible:ring-1"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onFocus={() => setIsOpen(true)}
             />
-            {isSearching && (
-              <Loader2 className="absolute right-3 size-4 text-muted-foreground animate-spin" />
-            )}
+            <div className="absolute right-3 flex items-center gap-2 pointer-events-none text-muted-foreground">
+              {isSearching && <Loader2 className="size-4 animate-spin" />}
+              <kbd className="hidden sm:inline-flex h-5 items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium opacity-100">
+                <span className="text-xs">⌘</span>K
+              </kbd>
+            </div>
           </div>
 
         {/* Search Results Dropdown */}

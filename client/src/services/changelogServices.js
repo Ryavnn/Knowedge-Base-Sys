@@ -22,7 +22,10 @@ const changelogServices = {
             headers: authHeaders(),
             body: JSON.stringify(data)
         });
-        if (!response.ok) throw new Error("Failed to create changelog");
+        if (!response.ok) {
+            const errData = await response.json().catch(() => ({}));
+            throw new Error(errData.error || "Failed to create changelog");
+        }
         return response.json();
     },
 
