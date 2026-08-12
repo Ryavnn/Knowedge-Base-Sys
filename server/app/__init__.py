@@ -74,25 +74,35 @@ def create_app(config_name=None):
 
 
     
-    # Configure CORS using settings from config.
-    # NOTE: browsers reject credentials + wildcard origin, so when CORS_ORIGINS
-    # is "*" we use a regex that matches any origin (effectively a wildcard that
-    # still reflects the actual Origin header, satisfying the browser spec).
-    cors_origins = app.config.get("CORS_ORIGINS", "*")
-    if cors_origins == "*":
-        cors_origins = r".*"   # flask-cors regex – reflects the real Origin header
+    # ── CORS: manual implementation (flask-cors dropped silently with credentials+wildcard) ──
+    from flask import request as _req, make_response as _make_resp
 
-    cors.init_app(
-        app,
-        resources={r"/api/*": {"origins": cors_origins}},
-        supports_credentials=True,
-        expose_headers=["Authorization"],
-        allow_headers=["Content-Type", "Authorization"],
-        methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    )
+    _allowed_origins = app.config.get("CORS_ORIGINS", "*")
 
+    @app.after_request
+    def apply_cors(response):
+        origin = _req.headers.get("Origin")
+        if not origin:
+            return response
+        # Allow any origin when wildcard configured, else check the list
+        if _allowed_origins == "*" or (
+            isinstance(_allowed_origins, list) and origin in _allowed_origins
+        ):
+            response.headers["Access-Control-Allow-Origin"] = origin
+            response.headers["Access-Control-Allow-Credentials"] = "true"
+            response.headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization"
+            response.headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, PATCH, DELETE, OPTIONS"
+            response.headers["Access-Control-Expose-Headers"] = "Authorization"
+            response.headers["Vary"] = "Origin"
+        return response
 
-    
+    @app.before_request
+    def handle_options():
+        """Short-circuit OPTIONS preflight — after_request will add CORS headers."""
+        if _req.method == "OPTIONS":
+            return _make_resp("", 200)
+
+ 
     # Configure rate limiter (Limiter)
     limiter.init_app(app)
     
