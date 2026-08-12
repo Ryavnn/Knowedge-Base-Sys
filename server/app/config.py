@@ -11,7 +11,9 @@ class Config:
     SECRET_KEY = os.environ.get("SECRET_KEY", "super-secret-key-change-in-production")
     
     # Database configuration
-    SQLALCHEMY_DATABASE_URI = os.environ.get("DATABASE_URL")
+    # Railway (and Heroku) supply postgres:// but SQLAlchemy 1.4+ requires postgresql://
+    _db_url = os.environ.get("DATABASE_URL", "")
+    SQLALCHEMY_DATABASE_URI = _db_url.replace("postgres://", "postgresql://", 1) if _db_url else None
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     
     # CORS Configuration
