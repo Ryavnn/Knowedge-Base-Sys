@@ -7,6 +7,7 @@ import AdminDashboard from './layout/pages/dash/adminDashboard'
 import EditorDashboard from './layout/pages/dash/editorDashboard'
 import Login from './layout/pages/auth/login'
 import Register from './layout/pages/auth/register'
+import ResetPassword from './layout/pages/auth/resetPassword'
 import HomePage from './layout/pages/public/HomePage'
 import RoleBasedRoute from './layout/pages/auth/RoleBasedRoute'
 import CreateArticle from './components/editor/createArticle'
@@ -38,6 +39,7 @@ function App() {
             <Route path="/changelog" element={<ChangelogPage />} />
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
             <Route
               path="/viewer-page"
               element={<ViewerPage />}

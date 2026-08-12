@@ -255,3 +255,57 @@ class AuthService:
             "role": user.role.value if isinstance(user.role, UserRole) else user.role,
             "last_login_at": user.last_login_at.isoformat() if user.last_login_at else None
         }
+
+    @staticmethod
+    def request_password_reset(email: str, frontend_url: str) -> dict:
+        """
+        Generate a password reset token and send it via email.
+        """
+        from itsdangerous import URLSafeTimedSerializer
+        from app.services.mail_service import MailService
+
+        user = User.query.filter_by(email=email).first()
+        if not user:
+            # Return success anyway to prevent enumeration
+            return {"message": "If an account with that email exists, a password reset link has been sent."}
+            
+        serializer = URLSafeTimedSerializer(current_app.config['SECRET_KEY'])
+        token = serializer.dumps(user.email, salt='password-reset-salt')
+        
+        # Build the reset link
+        reset_link = f"{frontend_url}/reset-password?token={token}"
+        
+        MailService.send_reset_password_email(email, reset_link)
+        
+        return {"message": "If an account with that email exists, a password reset link has been sent."}
+
+    @staticmethod
+    def reset_password(token: str, new_password: str) -> dict:
+        from itsdangerous import URLSafeTimedSerializer, BadSignature, SignatureExpired
+        
+        if not new_password or len(new_password) < 8:
+            raise ValidationError("Password must be at least 8 characters long.")
+            
+        serializer = URLSafeTimedSerializer(current_app.config['SECRET_KEY'])
+        
+        try:
+            # Token expires in 15 minutes (900 seconds)
+            email = serializer.loads(token, salt='password-reset-salt', max_age=900)
+        except SignatureExpired:
+            raise ValidationError("The password reset link has expired.")
+        except BadSignature:
+            raise ValidationError("Invalid password reset link.")
+            
+        user = User.query.filter_by(email=email).first()
+        if not user:
+            raise NotFoundError("User not found.")
+            
+        try:
+            user.set_password(new_password)
+            db.session.commit()
+            logging.info(f"Password reset successfully for user: {email}")
+            return {"message": "Password reset successfully."}
+        except Exception as e:
+            db.session.rollback()
+            logging.error(f"Error resetting password for {email}: {e}")
+            raise e
