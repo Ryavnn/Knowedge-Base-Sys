@@ -74,14 +74,32 @@ def create_app(config_name=None):
 
 
     
-    # Configure CORS using settings from config
+    # Configure CORS using settings from config.
+    # NOTE: browsers reject credentials + wildcard origin, so when CORS_ORIGINS
+    # is "*" we use a regex that matches any origin (effectively a wildcard that
+    # still reflects the actual Origin header, satisfying the browser spec).
+    cors_origins = app.config.get("CORS_ORIGINS", "*")
+    if cors_origins == "*":
+        cors_origins = r".*"   # flask-cors regex – reflects the real Origin header
+
     cors.init_app(
         app,
-        resources={r"/api/*": {"origins": app.config.get("CORS_ORIGINS", "*")}},
+        resources={r"/api/*": {"origins": cors_origins}},
         supports_credentials=True,
         expose_headers=["Authorization"],
         allow_headers=["Content-Type", "Authorization"],
+        methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     )
+
+    # Ensure every preflight OPTIONS request gets a 200 immediately,
+    # before JWT / rate-limit middleware can reject it.
+    @app.before_request
+    def handle_options_preflight():
+        from flask import request, make_response
+        if request.method == "OPTIONS":
+            response = make_response()
+            response.status_code = 200
+            return response
     
     # Configure rate limiter (Limiter)
     limiter.init_app(app)
