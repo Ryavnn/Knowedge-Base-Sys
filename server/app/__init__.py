@@ -91,15 +91,7 @@ def create_app(config_name=None):
         methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     )
 
-    # Ensure every preflight OPTIONS request gets a 200 immediately,
-    # before JWT / rate-limit middleware can reject it.
-    @app.before_request
-    def handle_options_preflight():
-        from flask import request, make_response
-        if request.method == "OPTIONS":
-            response = make_response()
-            response.status_code = 200
-            return response
+
     
     # Configure rate limiter (Limiter)
     limiter.init_app(app)
