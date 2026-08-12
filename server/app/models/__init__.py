@@ -11,4 +11,4 @@ from app.models.article_chunk import ArticleChunk, ChunkType, EmbeddingStatus
 from app.models.article_review import ArticleReview, ReviewOutcome
 from app.models.article_feedback import ArticleFeedback
 from app.models.chat_session import ChatSession, ChatMessage
-from app.models.changelog import Changelog, ChangelogCategory
+from app.models.changelog import Changelog

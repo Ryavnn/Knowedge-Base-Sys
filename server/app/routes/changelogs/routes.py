@@ -14,9 +14,9 @@ def _require_admin():
 @changelogs_bp.route("", methods=["GET"], strict_slashes=False)
 @changelogs_bp.route("/", methods=["GET"], strict_slashes=False)
 def get_changelogs():
-    category = request.args.get("category")
+    product_id = request.args.get("product_id")
     try:
-        changelogs = ChangelogService.get_changelogs(category)
+        changelogs = ChangelogService.get_changelogs(product_id)
         return jsonify(changelogs), 200
     except Exception as e:
         return jsonify({"error": str(e)}), 400
@@ -31,10 +31,13 @@ def create_changelog():
     data = request.get_json() or {}
     try:
         changelog = ChangelogService.create_changelog(
+            product_id=data.get("product_id"),
             version=data.get("version"),
             title=data.get("title"),
             description=data.get("description"),
-            category=data.get("category", "feature"),
+            improvements=data.get("improvements", []),
+            fixes=data.get("fixes", []),
+            breaking_changes=data.get("breaking_changes", []),
             published_at=data.get("published_at")
         )
         return jsonify(changelog), 201

@@ -130,10 +130,10 @@ const HomePage = () => {
             </div>
           </div>
 
-          <Link to="/viewer-page" className="text-gray-600 font-semibold text-sm hover:text-gray-900 transition-colors flex items-center py-6">Documentation</Link>
-          <Link to="#" className="text-gray-600 font-semibold text-sm hover:text-gray-900 transition-colors flex items-center py-6">Support</Link>
-          <Link to="#" className="text-gray-600 font-semibold text-sm hover:text-gray-900 transition-colors flex items-center py-6">Releases</Link>
-          <Link to="#" className="text-gray-600 font-semibold text-sm hover:text-gray-900 transition-colors flex items-center py-6">Changelog</Link>
+          <Link to="/viewer-page" className="text-gray-600 font-semibold text-sm hover:text-gray-900 transition-colors py-6">Documentation</Link>
+          <Link to="#" className="text-gray-600 font-semibold text-sm hover:text-gray-900 transition-colors py-6">Support</Link>
+          <Link to="#" className="text-gray-600 font-semibold text-sm hover:text-gray-900 transition-colors py-6">Releases</Link>
+          <Link to="/changelog" className="text-gray-600 font-semibold text-sm hover:text-gray-900 transition-colors py-6">Changelog</Link>
         </div>
         <div className="flex items-center gap-6">
           <Search size={20} className="text-gray-500 cursor-pointer hover:text-gray-900 transition-colors hidden md:block" />

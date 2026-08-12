@@ -23,6 +23,8 @@ import Products from './components/admin/layout/products'
 import Feedback from './components/admin/layout/feedback'
 import ChatWidget from './components/ui/ChatWidget'
 import ChatPage from './layout/pages/public/ChatPage'
+import ChangelogPage from './layout/pages/public/ChangelogPage'
+import ChangelogsAdmin from './components/admin/layout/changelogs'
 
 function App() {
 
@@ -33,6 +35,7 @@ function App() {
         <AuthProvider>
           <Routes>
             <Route path="/" element={<HomePage />} />
+            <Route path="/changelog" element={<ChangelogPage />} />
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
             <Route
@@ -57,6 +60,7 @@ function App() {
               <Route path="editors-tab" element={<Editors />} />
               <Route path="articles-tab" element={<ArticlesAdmin />} />
               <Route path="products-tab" element={<Products />} />
+              <Route path="changelogs-tab" element={<ChangelogsAdmin />} />
               <Route path="reviews&feedback" element={<Feedback />} />
             </Route>
             <Route

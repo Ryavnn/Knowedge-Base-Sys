@@ -1,37 +1,37 @@
 from typing import List, Optional
 from datetime import datetime
 from app.extensions import db
-from app.models.changelog import Changelog, ChangelogCategory
+from app.models.changelog import Changelog
 from app.exceptions import ValidationError, NotFoundError
+import uuid
 
 class ChangelogService:
     @staticmethod
-    def get_changelogs(category: Optional[str] = None) -> List[dict]:
+    def get_changelogs(product_id: Optional[str] = None) -> List[dict]:
         query = Changelog.query.order_by(Changelog.published_at.desc())
-        if category:
-            try:
-                cat_enum = ChangelogCategory(category)
-                query = query.filter(Changelog.category == cat_enum)
-            except ValueError:
-                raise ValidationError(f"Invalid category: {category}")
+        if product_id:
+            query = query.filter(Changelog.product_id == product_id)
         changelogs = query.all()
         return [c.to_dict() for c in changelogs]
 
     @staticmethod
-    def create_changelog(version: str, title: str, description: str, category: str, published_at: Optional[str] = None) -> dict:
-        if not version or not title:
-            raise ValidationError("Version and title are required")
+    def create_changelog(product_id: str, version: str, title: str, description: str, improvements: list, fixes: list, breaking_changes: list, published_at: Optional[str] = None) -> dict:
+        if not product_id or not version or not title:
+            raise ValidationError("Product ID, version and title are required")
         
         try:
-            cat_enum = ChangelogCategory(category)
+            uuid.UUID(product_id)
         except ValueError:
-            raise ValidationError(f"Invalid category: {category}")
+            raise ValidationError("Invalid product_id")
 
         changelog = Changelog(
+            product_id=product_id,
             version=version,
             title=title,
             description=description,
-            category=cat_enum
+            improvements=improvements or [],
+            fixes=fixes or [],
+            breaking_changes=breaking_changes or []
         )
 
         if published_at:
@@ -50,17 +50,20 @@ class ChangelogService:
         if not changelog:
             raise NotFoundError("Changelog not found")
 
+        if "product_id" in data:
+            changelog.product_id = data["product_id"]
         if "version" in data:
             changelog.version = data["version"]
         if "title" in data:
             changelog.title = data["title"]
         if "description" in data:
             changelog.description = data["description"]
-        if "category" in data:
-            try:
-                changelog.category = ChangelogCategory(data["category"])
-            except ValueError:
-                raise ValidationError(f"Invalid category: {data['category']}")
+        if "improvements" in data:
+            changelog.improvements = data["improvements"]
+        if "fixes" in data:
+            changelog.fixes = data["fixes"]
+        if "breaking_changes" in data:
+            changelog.breaking_changes = data["breaking_changes"]
         if "published_at" in data:
             try:
                 changelog.published_at = datetime.fromisoformat(data["published_at"].replace("Z", "+00:00"))

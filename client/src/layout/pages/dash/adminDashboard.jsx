@@ -29,6 +29,11 @@ const adminSidebarData = [
         icon: Toolbox,
       },
       {
+        title: "Changelogs",
+        url: "/admin-dash/changelogs-tab",
+        icon: Toolbox,
+      },
+      {
         title: "Reviews & Feedback",
         url: "/admin-dash/reviews&feedback",
         icon: MessageSquare,
