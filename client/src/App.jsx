@@ -17,6 +17,7 @@ import ArticleReviews from './components/editor/articleReviews'
 import Drafts from './components/editor/drafts'
 import Submisions from './components/editor/submisions'
 import Articles from './components/editor/articles'
+import EditorOverview from './components/editor/editorOverview'
 import Settings from './layout/pages/dash/settings'
 import Dashboard from './components/admin/layout/dashboard'
 import Editors from './components/admin/layout/editors'
@@ -79,8 +80,9 @@ function App() {
             >
             <Route
                 index
-                element={<Navigate to="/editor-dash/articles" replace />}
+                element={<Navigate to="/editor-dash/overview" replace />}
             />
+              <Route path="overview" element={<EditorOverview />} />
               <Route path="create-article" element={<CreateArticle />} />
               <Route path="edit-article" element={<EditArticle />} />
               <Route path="reviews" element={<ArticleReviews />} />

@@ -8,6 +8,7 @@ import AppSidebar from "@/layout/ui/app-sidebar";
 import { Outlet } from "react-router-dom";
 import DynamicBreadcrumb from "@/components/ui/DynamicBreadcrumb";
 import {
+  LayoutDashboard,
   FilePlus,
   FileText,
   Clock,
@@ -20,6 +21,11 @@ const editorSidebardata = [
     title: "Article Management",
     url: "#",
     items: [
+      {
+        title: "Dashboard",
+        url: "/editor-dash/overview",
+        icon: LayoutDashboard,
+      },
       {
         title: "Articles",
         url: "/editor-dash/articles",
@@ -39,17 +45,6 @@ const editorSidebardata = [
         title: "Submissions",
         url: "/editor-dash/submissions",
         icon: Send,
-      },
-    ],
-  },
-  {
-    title: "Public View",
-    url: "#",
-    items: [
-      {
-        title: "Knowledge Base",
-        url: "/viewer-page",
-        icon: Globe,
       },
     ],
   },

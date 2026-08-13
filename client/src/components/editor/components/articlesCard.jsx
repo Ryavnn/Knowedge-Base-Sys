@@ -34,7 +34,7 @@ function timeAgo(dateStr) {
   return `${Math.floor(months / 12)}y ago`;
 }
 
-const ArticlesCard = ({ data }) => {
+const ArticlesCard = ({ data, onArticleClick }) => {
   const navigate = useNavigate();
 
   const handleEdit = (article) => {
@@ -51,6 +51,7 @@ const ArticlesCard = ({ data }) => {
         return (
           <div
             key={article.id}
+            onClick={() => onArticleClick && onArticleClick(article)}
             className="shadow-md h-85 w-80 rounded-md p-2 hover:scale-105 transition-all duration-300 cursor-pointer"
           >
             {/* Thumbnail with status badge overlay */}
@@ -92,7 +93,10 @@ const ArticlesCard = ({ data }) => {
               <Button
                 className="p-4"
                 variant="secondary"
-                onClick={() => handleEdit(article)}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleEdit(article);
+                }}
               >
                 Edit Article
               </Button>

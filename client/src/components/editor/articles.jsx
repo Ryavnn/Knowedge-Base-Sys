@@ -1,12 +1,21 @@
 import { useEffect, useState } from "react";
 import ArticlesCard from "./components/articlesCard";
 import Nav from "./components/nav";
+import ArticleMetricsModal from "./components/articleMetricsModal";
 import { listArticles } from "@/services/articleServices";
 
 const Articles = () => {
   const [articles, setArticles] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
+
+  const [selectedArticleId, setSelectedArticleId] = useState(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+
+  const handleArticleClick = (article) => {
+    setSelectedArticleId(article.slug || article.id);
+    setIsModalOpen(true);
+  };
 
   useEffect(() => {
     let active = true;
@@ -40,9 +49,15 @@ const Articles = () => {
         {articles.length === 0 ? (
           <p>No articles found.</p>
         ) : (
-          <ArticlesCard data={articles} />
+          <ArticlesCard data={articles} onArticleClick={handleArticleClick} />
         )}
       </div>
+
+      <ArticleMetricsModal
+        articleId={selectedArticleId}
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+      />
     </>
   );
 };

@@ -553,3 +553,243 @@ class MetricsService:
         # Sort by published_count desc
         results.sort(key=lambda x: x["published_count"], reverse=True)
         return results
+
+    # ════════════════════════════════════════════════════════
+    # SECTION 7 – Editor Dashboard (consolidated)
+    # ════════════════════════════════════════════════════════
+
+    @staticmethod
+    def get_editor_dashboard(editor_id: str) -> dict:
+        """
+        Return everything the editor dashboard overview needs in a single call.
+
+        Includes:
+          - Editor profile
+          - Article counts by status
+          - Reader feedback summary
+          - Prioritised action items (changes requested, rejected, stale drafts)
+          - Content pipeline distribution
+          - Recent activity feed
+          - Monthly publishing trend (last 6 months)
+        """
+        try:
+            import uuid as _uuid
+            uid = _uuid.UUID(str(editor_id))
+        except (ValueError, AttributeError):
+            from app.exceptions import ValidationError
+            raise ValidationError("Invalid editor_id format.")
+
+        editor = User.query.get(uid)
+        if not editor:
+            from app.exceptions import NotFoundError
+            raise NotFoundError(f"User '{editor_id}' not found.")
+
+        now = datetime.now(timezone.utc)
+
+        # ── Article counts by status ──────────────────────────────
+        status_counts = (
+            db.session.query(Article.status, func.count(Article.id))
+            .filter(Article.author_id == uid)
+            .group_by(Article.status)
+            .all()
+        )
+        counts_map = {
+            str(s.value if hasattr(s, "value") else s): c
+            for s, c in status_counts
+        }
+        total_articles = sum(counts_map.values())
+
+        # ── Feedback on published articles ────────────────────────
+        pub_ids = [
+            a.id for a in
+            Article.query.filter_by(
+                author_id=uid, status=ArticleStatus.PUBLISHED
+            ).with_entities(Article.id).all()
+        ]
+
+        total_feedback = 0
+        helpful_count  = 0
+        avg_rating     = None
+
+        if pub_ids:
+            total_feedback = ArticleFeedback.query.filter(
+                ArticleFeedback.article_id.in_(pub_ids)
+            ).count()
+            helpful_count = ArticleFeedback.query.filter(
+                ArticleFeedback.article_id.in_(pub_ids),
+                ArticleFeedback.is_helpful == True,  # noqa: E712
+            ).count()
+            avg_raw = db.session.query(
+                func.avg(ArticleFeedback.rating)
+            ).filter(
+                ArticleFeedback.article_id.in_(pub_ids),
+                ArticleFeedback.rating.isnot(None),
+            ).scalar()
+            avg_rating = round(float(avg_raw), 2) if avg_raw else None
+
+        helpful_pct = (
+            round((helpful_count / total_feedback) * 100, 1)
+            if total_feedback else 0.0
+        )
+
+        # ── Action items (need editor attention) ──────────────────
+        STALE_DRAFT_DAYS = 7
+        draft_cutoff = now - timedelta(days=STALE_DRAFT_DAYS)
+
+        # Changes requested (high priority)
+        changes_articles = (
+            Article.query
+            .filter_by(author_id=uid, status=ArticleStatus.CHANGES_REQUESTED)
+            .order_by(Article.updated_at.desc())
+            .limit(10)
+            .all()
+        )
+        # Rejected (medium priority)
+        rejected_articles = (
+            Article.query
+            .filter_by(author_id=uid, status=ArticleStatus.REJECTED)
+            .order_by(Article.updated_at.desc())
+            .limit(5)
+            .all()
+        )
+        # Stale drafts – drafts not touched in 7+ days (low priority)
+        stale_drafts = (
+            Article.query
+            .filter(
+                Article.author_id == uid,
+                Article.status == ArticleStatus.DRAFT,
+                Article.updated_at < draft_cutoff,
+            )
+            .order_by(Article.updated_at.desc())
+            .limit(5)
+            .all()
+        )
+
+        action_items = []
+        for a in changes_articles:
+            action_items.append({
+                "id":             str(a.id),
+                "title":          a.title,
+                "slug":           a.slug,
+                "status":         "changes_requested",
+                "article_type":   a.article_type.value if hasattr(a.article_type, "value") else str(a.article_type),
+                "updated_at":     a.updated_at.isoformat() if a.updated_at else None,
+                "rejection_note": a.rejection_note,
+                "priority":       "high",
+            })
+        for a in rejected_articles:
+            action_items.append({
+                "id":             str(a.id),
+                "title":          a.title,
+                "slug":           a.slug,
+                "status":         "rejected",
+                "article_type":   a.article_type.value if hasattr(a.article_type, "value") else str(a.article_type),
+                "updated_at":     a.updated_at.isoformat() if a.updated_at else None,
+                "rejection_note": a.rejection_note,
+                "priority":       "medium",
+            })
+        for a in stale_drafts:
+            action_items.append({
+                "id":             str(a.id),
+                "title":          a.title,
+                "slug":           a.slug,
+                "status":         "draft",
+                "article_type":   a.article_type.value if hasattr(a.article_type, "value") else str(a.article_type),
+                "updated_at":     a.updated_at.isoformat() if a.updated_at else None,
+                "rejection_note": None,
+                "priority":       "low",
+            })
+        action_items = action_items[:10]
+
+        # ── Content pipeline ──────────────────────────────────────
+        pipeline_order = [
+            "draft", "pending_review", "changes_requested",
+            "published", "rejected", "archived",
+        ]
+        pipeline = [
+            {"status": s, "count": counts_map.get(s, 0)}
+            for s in pipeline_order
+        ]
+
+        # ── Recent activity ───────────────────────────────────────
+        recent_articles = (
+            Article.query
+            .filter(Article.author_id == uid)
+            .order_by(Article.updated_at.desc())
+            .limit(10)
+            .all()
+        )
+
+        status_to_activity = {
+            "published":         "published",
+            "changes_requested": "changes_requested",
+            "rejected":          "rejected",
+            "pending_review":    "submitted",
+            "draft":             "created",
+            "archived":          "archived",
+        }
+
+        recent_activity = []
+        for a in recent_articles:
+            s_val = a.status.value if hasattr(a.status, "value") else str(a.status)
+            recent_activity.append({
+                "type":          status_to_activity.get(s_val, "created"),
+                "article_title": a.title,
+                "article_slug":  a.slug,
+                "timestamp":     a.updated_at.isoformat() if a.updated_at else None,
+                "detail":        a.rejection_note if s_val in ("rejected", "changes_requested") else None,
+            })
+
+        # ── Publishing trend (last 6 months) ──────────────────────
+        trend_cutoff = now - timedelta(days=180)
+        trend_articles = (
+            Article.query
+            .filter(
+                Article.author_id == uid,
+                Article.created_at >= trend_cutoff,
+            )
+            .with_entities(Article.status, Article.created_at)
+            .all()
+        )
+
+        trend_bucket: dict[str, dict] = {}
+        for status, created_at in trend_articles:
+            if created_at is None:
+                continue
+            key = created_at.strftime("%Y-%m")
+            if key not in trend_bucket:
+                trend_bucket[key] = {"month": key, "published": 0, "submitted": 0}
+            s_val = status.value if hasattr(status, "value") else str(status)
+            if s_val == "published":
+                trend_bucket[key]["published"] += 1
+            elif s_val == "pending_review":
+                trend_bucket[key]["submitted"] += 1
+
+        publishing_trend = sorted(trend_bucket.values(), key=lambda x: x["month"])
+
+        return {
+            "editor": {
+                "id":        str(editor.id),
+                "full_name": editor.full_name,
+                "email":     editor.email,
+                "role":      editor.role.value,
+            },
+            "metrics": {
+                "total_articles":     total_articles,
+                "published":          counts_map.get("published", 0),
+                "pending_review":     counts_map.get("pending_review", 0),
+                "changes_requested":  counts_map.get("changes_requested", 0),
+                "drafts":             counts_map.get("draft", 0),
+                "rejected":           counts_map.get("rejected", 0),
+            },
+            "feedback": {
+                "total_feedback": total_feedback,
+                "helpful_count":  helpful_count,
+                "helpful_pct":    helpful_pct,
+                "avg_rating":     avg_rating,
+            },
+            "action_items":     action_items,
+            "pipeline":         pipeline,
+            "recent_activity":  recent_activity,
+            "publishing_trend": publishing_trend,
+        }

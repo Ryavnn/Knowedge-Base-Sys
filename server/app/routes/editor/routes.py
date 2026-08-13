@@ -136,3 +136,49 @@ def get_editor_metrics():
         return jsonify({"message": str(exc)}), 404
     except ValidationError as exc:
         return jsonify({"message": str(exc)}), 400
+
+
+@editor_bp.route("/dashboard", methods=["GET"])
+@jwt_required()
+def get_editor_dashboard():
+    """
+    Return consolidated dashboard data for the authenticated editor.
+
+    Combines metrics, action items, content pipeline, activity feed,
+    and publishing trends into a single response to avoid multiple
+    round-trips from the frontend.
+
+    Permissions: editor (own dashboard), admin (any editor via ?editor_id=)
+
+    Query params:
+        editor_id – (admin only) fetch dashboard for another editor
+
+    Response 200:
+        {
+          editor: { id, full_name, email, role },
+          metrics: { total_articles, published, pending_review, ... },
+          feedback: { total_feedback, helpful_count, helpful_pct, avg_rating },
+          action_items: [ { id, title, status, priority, ... } ],
+          pipeline: [ { status, count } ],
+          recent_activity: [ { type, article_title, timestamp, detail } ],
+          publishing_trend: [ { month, published, submitted } ],
+        }
+    """
+    from app.services.metrics_service import MetricsService
+    from app.models.user import UserRole
+    from app.exceptions import ValidationError, NotFoundError
+
+    if current_user.role == UserRole.ADMIN:
+        editor_id_raw = request.args.get("editor_id")
+        target_id = editor_id_raw if editor_id_raw else str(current_user.id)
+    else:
+        target_id = str(current_user.id)
+
+    try:
+        data = MetricsService.get_editor_dashboard(target_id)
+        return jsonify(data), 200
+    except NotFoundError as exc:
+        return jsonify({"message": str(exc)}), 404
+    except ValidationError as exc:
+        return jsonify({"message": str(exc)}), 400
+

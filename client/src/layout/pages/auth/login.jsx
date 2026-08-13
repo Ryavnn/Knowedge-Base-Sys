@@ -33,7 +33,7 @@ const Login = () => {
       if (role == "admin") {
         navigate("/admin-dash");
       } else if (role == "editor") {
-        navigate("/editor-dash/articles");
+        navigate("/editor-dash/overview");
       } else {
         navigate("/viewer-page");
       }

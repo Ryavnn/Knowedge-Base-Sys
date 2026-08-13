@@ -150,3 +150,13 @@ export const getArticleVersions = async (articleId) => {
   );
   return handleResponse(response);
 };
+
+// ── Editor Dashboard Metrics ─────────────────────────────────────────────────
+export const getEditorDashboard = async () => {
+  const response = await fetch(`${BASE_URL}/api/v1/editor/dashboard`, {
+    method: "GET",
+    headers: authHeaders(),
+  });
+  return handleResponse(response);
+};
+
