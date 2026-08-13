@@ -8,7 +8,8 @@ import {
   CartesianGrid,
   Tooltip,
 } from "recharts";
-import { TrendingUp, TrendingDown, Loader2, RefreshCw, AlertCircle } from "lucide-react";
+import { TrendingUp, TrendingDown, RefreshCw, AlertCircle } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
 import { getMetricsActivity } from "@/services/feedbackServices";
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
@@ -185,9 +186,8 @@ const ArticleActivityChart = () => {
       {/* Chart area */}
       <div className="h-64 w-full flex-1">
         {loading ? (
-          <div className="flex flex-col items-center justify-center h-full gap-2">
-            <Loader2 className="size-7 animate-spin text-primary" />
-            <p className="text-xs text-muted-foreground">Loading activity data…</p>
+          <div className="flex flex-col items-center justify-center h-full gap-3 p-6">
+            <Skeleton className="w-full h-full rounded-xl" />
           </div>
         ) : error ? (
           <div className="flex flex-col items-center justify-center h-full gap-2 text-center">

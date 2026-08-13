@@ -22,6 +22,7 @@ import {
   ArrowRight,
   TrendingUp,
 } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
 import { getEditorDashboard } from "@/services/articleServices";
 import MetricsCard from "@/components/admin/metricsCard";
 import { Button } from "@/components/ui/button";
@@ -147,9 +148,20 @@ const EditorOverview = () => {
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center h-[60vh] gap-3">
-        <Loader2 className="size-8 animate-spin text-primary" />
-        <p className="text-sm text-muted-foreground">Loading dashboard…</p>
+      <div className="p-6 space-y-6 w-full max-w-[1600px] mx-auto">
+        {/* Metric Cards Skeleton */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4 w-full">
+          {Array.from({ length: 5 }).map((_, i) => (
+            <Skeleton key={i} className="h-[120px] w-full rounded-xl" />
+          ))}
+        </div>
+        {/* Row 2 Skeleton */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <Skeleton className="h-[300px] w-full rounded-xl lg:col-span-2" />
+          <Skeleton className="h-[300px] w-full rounded-xl lg:col-span-1" />
+        </div>
+        {/* Row 3 Skeleton */}
+        <Skeleton className="h-[200px] w-full rounded-xl" />
       </div>
     );
   }

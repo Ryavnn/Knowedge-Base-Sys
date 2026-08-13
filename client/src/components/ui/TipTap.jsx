@@ -283,6 +283,39 @@ const Tiptap = ({
     if (initialArticleType) setArticleType(initialArticleType);
   }, [initialArticleType]);
 
+  // Autosave logic
+  useEffect(() => {
+    if (!editor) return;
+    
+    // Check user preference
+    let autoSaveEnabled = true; // default
+    try {
+      const prefs = localStorage.getItem("kb_editor_prefs");
+      if (prefs) {
+        const parsed = JSON.parse(prefs);
+        if (parsed.autoSave === false) autoSaveEnabled = false;
+      }
+    } catch (e) {}
+
+    if (!autoSaveEnabled) return;
+
+    // We only autosave if there is a title and some content
+    const interval = setInterval(() => {
+      if (title.trim() && !editor.isEmpty && onSave && !isSaving && !isSubmitting) {
+        onSave({
+          title,
+          summary,
+          content: editor.getHTML(),
+          articleType,
+          productId,
+          categoryId,
+        });
+      }
+    }, 30000); // Save every 30 seconds
+
+    return () => clearInterval(interval);
+  }, [title, summary, articleType, productId, categoryId, editor, onSave, isSaving, isSubmitting]);
+
   useEffect(() => {
     if (initialProductId) setProductId(initialProductId);
   }, [initialProductId]);

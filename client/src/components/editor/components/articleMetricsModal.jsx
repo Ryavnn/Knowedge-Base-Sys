@@ -3,6 +3,7 @@ import {
   Loader2, X, Activity, Star, ThumbsUp, ThumbsDown, Clock, TrendingUp,
   User, Calendar, FileText
 } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
 import { getArticle } from "@/services/articleServices";
 import { getArticleFeedback } from "@/services/feedbackServices";
 
@@ -14,22 +15,22 @@ const formatDate = (dateStr) => {
   });
 };
 
-const ArticleMetricsModal = ({ articleId, isOpen, onClose }) => {
+const ArticleMetricsModal = ({ selectedArticle, isOpen, onClose }) => {
   const [article, setArticle] = useState(null);
   const [metrics, setMetrics] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    if (!isOpen || !articleId) return;
+    if (!isOpen || !selectedArticle) return;
     
     let active = true;
     const loadData = async () => {
       setLoading(true);
       setError(null);
       try {
-        const artData = await getArticle(articleId);
-        const metricsData = await getArticleFeedback(articleId);
+        const artData = await getArticle(selectedArticle.slug || selectedArticle.id);
+        const metricsData = await getArticleFeedback(selectedArticle.id);
         
         if (active) {
           setArticle(artData);
@@ -44,7 +45,7 @@ const ArticleMetricsModal = ({ articleId, isOpen, onClose }) => {
     
     loadData();
     return () => { active = false; };
-  }, [isOpen, articleId]);
+  }, [isOpen, selectedArticle]);
 
   if (!isOpen) return null;
 
@@ -83,9 +84,14 @@ const ArticleMetricsModal = ({ articleId, isOpen, onClose }) => {
           {/* Left Pane: Article Content Reader */}
           <div className="flex-1 h-full overflow-y-auto p-6 lg:p-10 border-r border-border">
             {loading ? (
-              <div className="flex flex-col items-center justify-center h-full gap-3 text-muted-foreground">
-                <Loader2 className="size-8 animate-spin text-primary" />
-                <p className="text-sm">Fetching content...</p>
+              <div className="max-w-3xl mx-auto space-y-6">
+                <Skeleton className="h-10 w-3/4 rounded-lg" />
+                <Skeleton className="h-6 w-full rounded-lg" />
+                <div className="space-y-3 pt-6">
+                  {Array.from({ length: 6 }).map((_, i) => (
+                    <Skeleton key={i} className="h-4 w-full rounded" />
+                  ))}
+                </div>
               </div>
             ) : error ? (
               <div className="p-4 bg-rose-500/10 border border-rose-500/20 rounded-xl text-rose-600 text-sm text-center">
@@ -117,7 +123,22 @@ const ArticleMetricsModal = ({ articleId, isOpen, onClose }) => {
           </div>
 
           {/* Right Pane: Metrics & Feedback */}
-          {!loading && article && (
+          {loading ? (
+            <div className="w-full lg:w-[400px] bg-muted/10 h-full p-6 flex flex-col gap-6 shrink-0">
+              <Skeleton className="h-6 w-1/2 rounded" />
+              <div className="grid grid-cols-2 gap-3">
+                {Array.from({ length: 4 }).map((_, i) => (
+                  <Skeleton key={i} className="h-24 w-full rounded-xl" />
+                ))}
+              </div>
+              <Skeleton className="h-6 w-1/2 rounded mt-2" />
+              <div className="flex flex-col gap-3">
+                {Array.from({ length: 3 }).map((_, i) => (
+                  <Skeleton key={i} className="h-20 w-full rounded-xl" />
+                ))}
+              </div>
+            </div>
+          ) : !error && article ? (
             <div className="w-full lg:w-[400px] bg-muted/10 h-full overflow-y-auto p-6 flex flex-col gap-6 shrink-0">
               
               <h3 className="font-semibold text-sm border-b border-border pb-2 text-foreground">
@@ -219,7 +240,7 @@ const ArticleMetricsModal = ({ articleId, isOpen, onClose }) => {
               </div>
 
             </div>
-          )}
+          ) : null}
         </div>
 
       </div>

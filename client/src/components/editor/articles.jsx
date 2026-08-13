@@ -9,11 +9,11 @@ const Articles = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  const [selectedArticleId, setSelectedArticleId] = useState(null);
+  const [selectedArticle, setSelectedArticle] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   const handleArticleClick = (article) => {
-    setSelectedArticleId(article.slug || article.id);
+    setSelectedArticle(article);
     setIsModalOpen(true);
   };
 
@@ -54,7 +54,7 @@ const Articles = () => {
       </div>
 
       <ArticleMetricsModal
-        articleId={selectedArticleId}
+        selectedArticle={selectedArticle}
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
       />

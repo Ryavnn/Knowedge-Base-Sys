@@ -12,9 +12,9 @@ import {
   ThumbsDown,
   MessageSquare,
   UserCheck,
-  Loader2,
   RefreshCw,
 } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
 import { listFeedback, listEditorialReviews } from "@/services/feedbackServices";
 
 const outcomeConfig = {
@@ -187,9 +187,11 @@ const RecentReviews = () => {
 
       {/* Loading */}
       {loading && (
-        <div className="flex items-center justify-center py-10">
-          <Loader2 className="size-6 animate-spin text-primary" />
-        </div>
+          <div className="flex flex-col gap-4 py-4">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <Skeleton key={i} className="w-full h-[72px] rounded-xl" />
+            ))}
+          </div>
       )}
 
       {/* Error */}

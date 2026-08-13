@@ -7,9 +7,9 @@ import {
   FileEdit,
   Archive,
   XCircle,
-  Loader2,
   RefreshCw,
 } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
 import { getMetricsContentHealth } from "@/services/feedbackServices";
 
 // ── Status colour + icon mapping ─────────────────────────────────────────────
@@ -128,9 +128,8 @@ const ArticleHealthChart = () => {
       {/* Donut chart */}
       <div className="relative h-56 w-full flex items-center justify-center my-2">
         {loading ? (
-          <div className="flex flex-col items-center gap-2">
-            <Loader2 className="size-8 animate-spin text-primary" />
-            <p className="text-xs text-muted-foreground">Loading…</p>
+          <div className="flex items-center justify-center h-full p-4">
+            <Skeleton className="size-48 rounded-full" />
           </div>
         ) : error ? (
           <div className="flex flex-col items-center gap-2 text-center px-4">

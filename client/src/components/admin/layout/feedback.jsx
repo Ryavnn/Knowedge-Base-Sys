@@ -22,6 +22,7 @@ import {
   ChevronRight,
   SlidersHorizontal,
 } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   listFeedback,
   listEditorialReviews,
@@ -249,10 +250,11 @@ const ViewerFeedbackTab = () => {
         </div>
       </div>
 
-      {/* States */}
       {loading && (
-        <div className="flex items-center justify-center py-20">
-          <Loader2 className="size-8 animate-spin text-primary" />
+        <div className="flex flex-col gap-3 py-6">
+          <Skeleton className="h-[140px] w-full rounded-xl" />
+          <Skeleton className="h-[140px] w-full rounded-xl" />
+          <Skeleton className="h-[140px] w-full rounded-xl" />
         </div>
       )}
       {error && !loading && (
@@ -467,8 +469,10 @@ const EditorialReviewsTab = () => {
       </div>
 
       {loading && (
-        <div className="flex items-center justify-center py-20">
-          <Loader2 className="size-8 animate-spin text-primary" />
+        <div className="flex flex-col gap-3 py-6">
+          <Skeleton className="h-[140px] w-full rounded-xl" />
+          <Skeleton className="h-[140px] w-full rounded-xl" />
+          <Skeleton className="h-[140px] w-full rounded-xl" />
         </div>
       )}
       {error && !loading && (
@@ -692,8 +696,10 @@ const Feedback = () => {
 
       {/* Metric summary strip */}
       {metricsLoading ? (
-        <div className="flex items-center gap-2 text-muted-foreground text-sm">
-          <Loader2 className="size-4 animate-spin" /> Loading metrics…
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 w-full">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <Skeleton key={i} className="h-24 w-full rounded-xl" />
+          ))}
         </div>
       ) : (
         <MetricStrip metrics={metrics} />

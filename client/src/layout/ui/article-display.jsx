@@ -1,7 +1,8 @@
 import { useState, useEffect } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { Separator } from "@/components/ui/separator";
-import { Loader2, Calendar, User, Tag, ArrowLeft, ArrowRight } from "lucide-react";
+import { Calendar, User, Tag, ArrowLeft, ArrowRight } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
 import ArticleFeedbackPanel from "@/components/ui/ArticleFeedbackPanel";
 import { BASE_URL } from "@/config";
 
@@ -116,9 +117,18 @@ const ArticleDisplay = () => {
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center w-full h-[60vh]">
-        <Loader2 className="size-10 text-primary animate-spin mb-4" />
-        <p className="text-muted-foreground font-medium animate-pulse">Loading article...</p>
+      <div className="w-full max-w-4xl mx-auto py-12 px-4 sm:px-6 lg:px-8 space-y-8">
+        <Skeleton className="h-14 w-3/4 rounded-xl" />
+        <div className="flex gap-4">
+          <Skeleton className="h-6 w-24 rounded-full" />
+          <Skeleton className="h-6 w-24 rounded-full" />
+        </div>
+        <div className="space-y-4 pt-8">
+          <Skeleton className="h-6 w-full rounded" />
+          <Skeleton className="h-6 w-full rounded" />
+          <Skeleton className="h-6 w-5/6 rounded" />
+          <Skeleton className="h-6 w-4/6 rounded" />
+        </div>
       </div>
     );
   }

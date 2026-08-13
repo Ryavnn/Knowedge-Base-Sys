@@ -8,8 +8,10 @@ import {
   UserPlus,
   Loader2,
   X,
-  Power
+  Power,
+  MoreVertical
 } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
 import adminServices from "../../../services/adminServices";
 
 const bgColors = [
@@ -142,8 +144,12 @@ const Editors = () => {
 
       {/* Loading & Error States */}
       {loading && (
-        <div className="flex items-center justify-center py-20">
-          <Loader2 className="size-8 animate-spin text-primary" />
+        <div className="flex flex-col gap-2 p-6">
+          <Skeleton className="h-10 w-full rounded-md" />
+          <Skeleton className="h-10 w-full rounded-md" />
+          <Skeleton className="h-10 w-full rounded-md" />
+          <Skeleton className="h-10 w-full rounded-md" />
+          <Skeleton className="h-10 w-full rounded-md" />
         </div>
       )}
       

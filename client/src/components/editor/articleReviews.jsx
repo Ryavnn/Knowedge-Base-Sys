@@ -22,7 +22,10 @@ import {
   ShieldCheck,
   MessageSquare,
   RefreshCw,
+  ThumbsUp,
+  ThumbsDown,
 } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
 
 // ── Shared helpers ───────────────────────────────────────────────────────────
 
@@ -345,9 +348,13 @@ const ArticleReviews = () => {
 
   if (isLoading)
     return (
-      <div className="flex items-center justify-center py-20">
-        <Loader2 className="size-8 animate-spin text-primary" />
-      </div>
+        <div className="flex flex-col gap-2 p-6">
+          <Skeleton className="h-10 w-full rounded-md" />
+          <Skeleton className="h-10 w-full rounded-md" />
+          <Skeleton className="h-10 w-full rounded-md" />
+          <Skeleton className="h-10 w-full rounded-md" />
+          <Skeleton className="h-10 w-full rounded-md" />
+        </div>
     );
 
   if (error)

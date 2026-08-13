@@ -4,12 +4,13 @@ import {
   Package,
   FolderTree,
   Plus,
-  Loader2,
   X,
   Tag,
   Trash2,
-  AlertTriangle
+  AlertTriangle,
+  Filter
 } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
 import productServices from "../../../services/productServices";
 
 const Products = () => {
@@ -153,8 +154,12 @@ const Products = () => {
 
       {/* Loading & Error States */}
       {loading && (
-        <div className="flex items-center justify-center py-20">
-          <Loader2 className="size-8 animate-spin text-primary" />
+        <div className="flex flex-col gap-2 p-6">
+          <Skeleton className="h-10 w-full rounded-md" />
+          <Skeleton className="h-10 w-full rounded-md" />
+          <Skeleton className="h-10 w-full rounded-md" />
+          <Skeleton className="h-10 w-full rounded-md" />
+          <Skeleton className="h-10 w-full rounded-md" />
         </div>
       )}
       

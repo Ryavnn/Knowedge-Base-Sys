@@ -14,11 +14,10 @@ import {
   ThumbsUp,
   FileText,
   TrendingUp,
-  Loader2,
-  RefreshCw,
   AlertCircle,
   UserCheck,
 } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
 import { getMetricsEditors } from "@/services/feedbackServices";
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
@@ -205,9 +204,8 @@ const EditorPerformanceChart = () => {
 
       {/* States */}
       {loading ? (
-        <div className="flex flex-col items-center justify-center flex-1 gap-2 py-8">
-          <Loader2 className="size-7 animate-spin text-primary" />
-          <p className="text-xs text-muted-foreground">Loading editor data…</p>
+        <div className="flex items-center justify-center h-full p-4">
+          <Skeleton className="w-full h-full rounded-xl" />
         </div>
       ) : error ? (
         <div className="flex flex-col items-center justify-center flex-1 gap-2 py-8 text-center">

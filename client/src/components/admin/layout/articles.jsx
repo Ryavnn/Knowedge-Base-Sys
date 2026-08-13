@@ -4,6 +4,7 @@ import {
   Archive, Clock, Loader2, ChevronLeft, ChevronRight, Eye,
   RefreshCw, Star, X, ShieldCheck, User, Calendar
 } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   listArticles, getArticle, approveArticle, rejectArticle, archiveArticle, requestChanges, getArticleVersions
 } from "@/services/articleServices";
@@ -158,9 +159,14 @@ const ArticleReviewModal = ({ slug, isOpen, onClose, onSuccess }) => {
           {/* Left Pane: Article Content Reader */}
           <div className="flex-1 h-full overflow-y-auto p-6 lg:p-10 border-r border-border">
             {loading ? (
-              <div className="flex flex-col items-center justify-center h-full gap-3 text-muted-foreground">
-                <Loader2 className="size-8 animate-spin text-primary" />
-                <p className="text-sm">Fetching content...</p>
+              <div className="max-w-3xl mx-auto space-y-6">
+                <Skeleton className="h-10 w-3/4 rounded-lg" />
+                <Skeleton className="h-6 w-full rounded-lg" />
+                <div className="space-y-3 pt-6">
+                  {Array.from({ length: 6 }).map((_, i) => (
+                    <Skeleton key={i} className="h-4 w-full rounded" />
+                  ))}
+                </div>
               </div>
             ) : error ? (
               <div className="p-4 bg-rose-500/10 border border-rose-500/20 rounded-xl text-rose-600 text-sm text-center">
@@ -477,8 +483,12 @@ const ArticlesAdmin = () => {
 
       {/* States */}
       {loading && articles.length === 0 ? (
-        <div className="flex items-center justify-center py-20">
-          <Loader2 className="size-8 animate-spin text-primary" />
+        <div className="flex flex-col gap-2 p-6">
+          <Skeleton className="h-10 w-full rounded-md" />
+          <Skeleton className="h-10 w-full rounded-md" />
+          <Skeleton className="h-10 w-full rounded-md" />
+          <Skeleton className="h-10 w-full rounded-md" />
+          <Skeleton className="h-10 w-full rounded-md" />
         </div>
       ) : error ? (
         <div className="p-4 bg-rose-500/10 border border-rose-500/20 rounded-xl text-rose-600 text-sm text-center">

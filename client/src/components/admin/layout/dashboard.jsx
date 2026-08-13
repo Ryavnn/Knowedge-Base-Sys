@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Loader2 } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
 import MetricsCard from "../metricsCard";
 import ArticleActivityChart from "../charts/articleActivityChart";
 import ArticleHealthChart from "../charts/articleHealthChart";
@@ -59,8 +59,10 @@ const Dashboard = () => {
     <div className="p-6 space-y-6 w-full max-w-[1600px] mx-auto">
       {/* Top Metrics Cards */}
       {loading ? (
-        <div className="flex items-center gap-2 text-muted-foreground text-sm">
-          <Loader2 className="size-4 animate-spin" /> Loading metrics…
+        <div className="flex gap-4 overflow-x-auto pb-4">
+          {[1, 2, 3, 4, 5].map((i) => (
+            <Skeleton key={i} className="h-[120px] w-full min-w-[200px] rounded-xl" />
+          ))}
         </div>
       ) : (
         <MetricsCard data={metricData} />
