@@ -1,11 +1,18 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Search, ChevronDown, Package, Menu, X } from 'lucide-react';
+import { Search, ChevronDown, Package, Menu, X, Loader2, FileText } from 'lucide-react';
 import productServices from '../../services/productServices';
+import { BASE_URL } from '../../config';
 
 const PublicNavbar = () => {
   const [products, setProducts] = useState([]);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchResults, setSearchResults] = useState([]);
+  const [isSearching, setIsSearching] = useState(false);
+  const searchRef = useRef(null);
+  const inputRef = useRef(null);
   const location = useLocation();
 
   useEffect(() => {
@@ -22,6 +29,60 @@ const PublicNavbar = () => {
       }
     };
     fetchProducts();
+  }, []);
+
+  // Debounce search input and query
+  useEffect(() => {
+    if (!searchQuery.trim()) {
+      setSearchResults([]);
+      return;
+    }
+
+    const delayDebounceFn = setTimeout(async () => {
+      setIsSearching(true);
+      try {
+        const res = await fetch(`${BASE_URL}/api/v1/articles/search?q=${encodeURIComponent(searchQuery)}`);
+        if (res.ok) {
+          const data = await res.json();
+          setSearchResults(data);
+        }
+      } catch (err) {
+        console.error("Search failed:", err);
+      } finally {
+        setIsSearching(false);
+      }
+    }, 300);
+
+    return () => clearTimeout(delayDebounceFn);
+  }, [searchQuery]);
+
+  // Handle shortcuts and close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (searchRef.current && !searchRef.current.contains(event.target)) {
+        setIsSearchOpen(false);
+      }
+    };
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") {
+        setIsSearchOpen(false);
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key === "k") {
+        e.preventDefault();
+        setIsSearchOpen(true);
+        setTimeout(() => {
+          if (inputRef.current) {
+            inputRef.current.focus();
+          }
+        }, 0);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
   }, []);
 
   const isActive = (path) => location.pathname === path;
@@ -84,7 +145,70 @@ const PublicNavbar = () => {
       </div>
 
       <div className="flex items-center gap-4 md:gap-6">
-        <Search size={20} className="text-gray-500 cursor-pointer hover:text-gray-900 transition-colors hidden md:block" />
+        {/* Search */}
+        <div className="relative hidden md:block" ref={searchRef}>
+          {isSearchOpen ? (
+            <div className="flex items-center border border-gray-300 rounded-md px-3 py-1.5 bg-gray-50">
+              <Search size={16} className="text-gray-400 mr-2" />
+              <input
+                ref={inputRef}
+                autoFocus
+                type="text"
+                placeholder="Search articles... (Cmd+K)"
+                className="bg-transparent border-none outline-none text-sm w-48 text-gray-800"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+              {isSearching && <Loader2 size={14} className="text-gray-400 animate-spin ml-2" />}
+            </div>
+          ) : (
+            <Search 
+              size={20} 
+              className="text-gray-500 cursor-pointer hover:text-gray-900 transition-colors" 
+              onClick={() => setIsSearchOpen(true)}
+            />
+          )}
+
+          {/* Search Results Dropdown */}
+          {isSearchOpen && (searchQuery.trim() !== "" || searchResults.length > 0) && (
+            <div className="absolute top-[100%] right-0 mt-2 w-80 bg-white border border-gray-200 rounded-lg shadow-lg overflow-hidden z-50">
+              {searchResults.length > 0 ? (
+                <div className="max-h-80 overflow-y-auto p-2 space-y-1">
+                  {searchResults.map((hit) => {
+                    const article = hit._source;
+                    const highlightTitle = hit.highlight?.title?.[0];
+                    return (
+                      <Link
+                        key={hit._id}
+                        to={`/viewer-page?slug=${article.slug}`}
+                        onClick={() => { setIsSearchOpen(false); setSearchQuery(""); }}
+                        className="flex items-start gap-3 p-2 rounded-md hover:bg-gray-50 transition-colors no-underline"
+                      >
+                        <div className="mt-0.5 shrink-0 text-red-700">
+                          <FileText size={16} />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <h4 
+                            className="text-sm font-medium text-gray-900 truncate"
+                            dangerouslySetInnerHTML={{ __html: highlightTitle || article.title }}
+                          />
+                          <p className="text-xs text-gray-500 line-clamp-1 mt-0.5">
+                            {article.summary || "No summary available."}
+                          </p>
+                        </div>
+                      </Link>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="p-4 text-center text-sm text-gray-500">
+                  {isSearching ? "Searching..." : "No matches found"}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
         <Link to="/login" className="bg-red-700 text-white px-4 py-2 text-sm md:text-base md:px-5 rounded-md font-medium no-underline hover:bg-red-800 transition-colors">Log in</Link>
         <button 
           className="md:hidden flex items-center text-gray-600 hover:text-gray-900 focus:outline-none"
