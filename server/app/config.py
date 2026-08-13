@@ -61,6 +61,11 @@ class Config:
     # User Session Settings
     MAX_CONCURRENT_SESSIONS = int(os.environ.get("MAX_CONCURRENT_SESSIONS", 3))
 
+    # Cloudinary Configuration
+    CLOUDINARY_CLOUD_NAME = os.environ.get("CLOUDINARY_CLOUD_NAME")
+    CLOUDINARY_API_KEY = os.environ.get("CLOUDINARY_API_KEY")
+    CLOUDINARY_API_SECRET = os.environ.get("CLOUDINARY_API_SECRET")
+
     # Media / File Upload Settings
     UPLOAD_FOLDER = os.environ.get(
         "UPLOAD_FOLDER",

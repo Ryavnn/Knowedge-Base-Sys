@@ -20,7 +20,7 @@ DELETE /api/v1/articles/media/<id>          – Delete media  (owner or admin)
 """
 
 import os
-from flask import Blueprint, request, jsonify, send_file
+from flask import Blueprint, request, jsonify, send_file, redirect
 from flask_jwt_extended import jwt_required, current_user
 
 from app.services.article_service import ArticleService
@@ -542,11 +542,11 @@ def get_media(media_id):
         )
         return jsonify(result), 200
 
-    abs_path = MediaService.get_media_file_path(
+    url = MediaService.get_media_url(
         media_id=str(media_id),
         current_user=current_user,
     )
-    return send_file(abs_path), 200
+    return redirect(url, code=302)
 
 
 @articles_bp.route("/media/<uuid:media_id>", methods=["DELETE"])

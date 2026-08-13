@@ -212,17 +212,21 @@ class MediaService:
         # Unique stored filename: <8-char-uuid>-<original_name>
         uid_prefix = str(uuid.uuid4()).split("-")[0]
         stored_name = f"{uid_prefix}-{original_name}"
-        rel_path = _build_storage_path(subdir, stored_name)
 
-        # Write binary to filesystem
-        uploads_base = _get_uploads_base()
-        abs_dir = os.path.join(uploads_base, "articles", subdir)
-        _ensure_dir(abs_dir)
-        abs_path = os.path.join(abs_dir, stored_name)
-        with open(abs_path, "wb") as fh:
-            fh.write(file_bytes)
+        import cloudinary.uploader
+        try:
+            upload_result = cloudinary.uploader.upload(
+                file_bytes,
+                folder=f"knowledge_base/articles/{subdir}",
+                resource_type="auto"
+            )
+            public_id = upload_result.get("public_id")
+            secure_url = upload_result.get("secure_url")
+        except Exception as e:
+            logger.error("Cloudinary upload failed: %s", str(e))
+            raise ValidationError(f"Failed to upload media to Cloudinary: {str(e)}")
 
-        logger.info("File written to disk: %s (%d bytes)", abs_path, file_size)
+        logger.info("File uploaded to Cloudinary: %s (%d bytes)", public_id, file_size)
 
         resolved_alt = alt_text.strip() if alt_text else original_name
 
@@ -234,7 +238,8 @@ class MediaService:
             file_type=file_type,
             mime_type=mime_type,
             file_size=file_size,
-            storage_path=rel_path,
+            storage_path=public_id,
+            cloudinary_url=secure_url,
             alt_text=resolved_alt,
         )
 
@@ -244,8 +249,10 @@ class MediaService:
             logger.info("MediaAsset created: id=%s by=%s", asset.id, current_user.email)
         except Exception as exc:
             db.session.rollback()
-            if os.path.exists(abs_path):
-                os.remove(abs_path)
+            try:
+                cloudinary.uploader.destroy(public_id)
+            except:
+                pass
             logger.error("Failed to persist MediaAsset: %s", exc)
             raise
 
@@ -334,18 +341,20 @@ class MediaService:
         ).all()
 
         deleted_count = 0
-        uploads_base = _get_uploads_base()
+        import cloudinary.uploader
 
         for asset in orphans:
-            abs_path = os.path.join(uploads_base, asset.storage_path)
+            public_id = asset.storage_path
             try:
                 db.session.delete(asset)
                 db.session.commit()
-                if os.path.exists(abs_path):
-                    os.remove(abs_path)
-                    logger.info("Orphan cleanup: deleted file %s", abs_path)
-                else:
-                    logger.warning("Orphan cleanup: file not found on disk %s", abs_path)
+                
+                try:
+                    cloudinary.uploader.destroy(public_id)
+                    logger.info("Orphan cleanup: deleted file %s from Cloudinary", public_id)
+                except Exception as e:
+                    logger.warning("Orphan cleanup: failed to delete from Cloudinary %s: %s", public_id, str(e))
+                    
                 deleted_count += 1
             except Exception as exc:
                 db.session.rollback()
@@ -353,13 +362,11 @@ class MediaService:
 
         return {"message": f"Cleaned up {deleted_count} orphaned media assets."}
 
-    # ── Get (serve binary) ───────────────────────────────────
-
     @staticmethod
-    def get_media_file_path(media_id: str, current_user: Optional[User]) -> str:
+    def get_media_url(media_id: str, current_user: Optional[User]) -> str:
         """
-        Return the absolute filesystem path of the stored file so the
-        route can stream it via send_file().
+        Return the Cloudinary URL of the stored file so the
+        route can redirect to it.
 
         Access rules:
           Admin  → any asset.
@@ -392,11 +399,9 @@ class MediaService:
                     "You do not have permission to access this media asset."
                 )
 
-        uploads_base = _get_uploads_base()
-        abs_path = os.path.join(uploads_base, asset.storage_path)
-        if not os.path.exists(abs_path):
-            raise NotFoundError("File not found on storage.")
-        return abs_path
+        if not asset.cloudinary_url:
+            raise NotFoundError("Cloudinary URL not found for asset.")
+        return asset.cloudinary_url
 
     @staticmethod
     def get_media_metadata(media_id: str, current_user: Optional[User]) -> dict:
@@ -435,8 +440,7 @@ class MediaService:
             if str(asset.uploaded_by) != str(current_user.id):
                 raise ForbiddenError("You do not have permission to delete this asset.")
 
-        uploads_base = _get_uploads_base()
-        abs_path = os.path.join(uploads_base, asset.storage_path)
+        public_id = asset.storage_path
 
         try:
             db.session.delete(asset)
@@ -446,12 +450,13 @@ class MediaService:
             logger.error("Failed to delete MediaAsset %s: %s", media_id, exc)
             raise
 
-        if os.path.exists(abs_path):
-            os.remove(abs_path)
-            logger.info("Deleted file from disk: %s", abs_path)
-        else:
+        import cloudinary.uploader
+        try:
+            cloudinary.uploader.destroy(public_id)
+            logger.info("Deleted file from Cloudinary: %s", public_id)
+        except Exception as e:
             logger.warning(
-                "File not found on disk during delete (record removed): %s", abs_path
+                "File not found on Cloudinary during delete (record removed): %s", public_id
             )
 
         return {"message": "Media asset deleted successfully."}

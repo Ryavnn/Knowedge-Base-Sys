@@ -77,7 +77,8 @@ class MediaAsset(db.Model, BaseModelMixin):
     )
     mime_type = db.Column(db.String(127), nullable=False)
     file_size = db.Column(db.BigInteger, nullable=False)         # Bytes
-    storage_path = db.Column(db.String(1024), nullable=False)    # Relative path from uploads/
+    storage_path = db.Column(db.String(1024), nullable=False)    # Cloudinary public_id
+    cloudinary_url = db.Column(db.String(1024), nullable=True)   # Cached secure URL
 
     # Accessibility
     alt_text = db.Column(db.String(512), nullable=True)
@@ -106,6 +107,7 @@ class MediaAsset(db.Model, BaseModelMixin):
             "mime_type": self.mime_type,
             "file_size": self.file_size,
             "storage_path": self.storage_path,
+            "cloudinary_url": self.cloudinary_url,
             "alt_text": self.alt_text,
             "created_at": self.created_at.isoformat() if self.created_at else None,
         }

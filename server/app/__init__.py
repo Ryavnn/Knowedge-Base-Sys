@@ -45,6 +45,16 @@ def create_app(config_name=None):
         
     app.config.from_object(config_by_name.get(config_name, config_by_name["default"]))
     
+    # Initialize Cloudinary
+    import cloudinary
+    if app.config.get("CLOUDINARY_CLOUD_NAME") and app.config.get("CLOUDINARY_API_KEY") and app.config.get("CLOUDINARY_API_SECRET"):
+        cloudinary.config(
+            cloud_name=app.config.get("CLOUDINARY_CLOUD_NAME"),
+            api_key=app.config.get("CLOUDINARY_API_KEY"),
+            api_secret=app.config.get("CLOUDINARY_API_SECRET"),
+            secure=True
+        )
+    
     # Initialize Flask extensions
     db.init_app(app)
     migrate.init_app(app, db)
