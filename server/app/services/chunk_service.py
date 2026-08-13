@@ -82,6 +82,7 @@ _RE_BLANK = re.compile(r"^\s*$")
 
 _DEFAULT_OVERLAP_SIZE    = 150
 _DEFAULT_EMBED_DIMENSION = 768
+_DEFAULT_MAX_CHUNK_TOKENS = 3500  # stay well under the model's 4096 limit
 
 
 def _get_overlap_size() -> int:
@@ -91,6 +92,14 @@ def _get_overlap_size() -> int:
     except RuntimeError:
         # Outside app context (unit tests calling helpers directly)
         return _DEFAULT_OVERLAP_SIZE
+
+
+def _get_max_chunk_tokens() -> int:
+    """Return CHUNK_MAX_TOKENS from app config, fallback to 3500."""
+    try:
+        return int(current_app.config.get("CHUNK_MAX_TOKENS", _DEFAULT_MAX_CHUNK_TOKENS))
+    except RuntimeError:
+        return _DEFAULT_MAX_CHUNK_TOKENS
 
 
 # ---------------------------------------------------------------------------
@@ -366,21 +375,15 @@ def chunk_by_headings(
     h2: Optional[str] = None
     h3: Optional[str] = None
 
-    def _flush(ctype: ChunkType, h_path: Optional[str]) -> None:
-        """Materialise *current_lines* into a chunk dict and reset the buffer."""
-        nonlocal current_lines
-        text = "\n".join(current_lines).strip()
-        if not text:
-            current_lines = []
-            return
+    max_chunk_tokens = _get_max_chunk_tokens()
 
+    def _emit_single(text: str, ctype: ChunkType, h_path: Optional[str]) -> None:
+        """Append one chunk dict (already size-safe) to the chunks list."""
+        if not text.strip():
+            return
         prev_text = chunks[-1]["chunk_text"] if chunks else ""
         overlap   = create_overlap(prev_text, overlap_size) if prev_text else ""
-
-        if overlap:
-            full_text = overlap + "\n\n" + text
-        else:
-            full_text = text
+        full_text = (overlap + "\n\n" + text).strip() if overlap else text
 
         chunks.append({
             "chunk_index":  len(chunks),
@@ -390,6 +393,69 @@ def chunk_by_headings(
             "token_count":  _estimate_tokens(full_text),
             "metadata":     dict(article_metadata),
         })
+
+    def _split_text_into_safe_pieces(text: str) -> list[str]:
+        """
+        Split *text* into pieces that each fit within max_chunk_tokens.
+
+        Strategy:
+          1. Try splitting at line boundaries first.
+          2. If a single line still exceeds the limit, split it at word
+             boundaries as a last resort.
+        """
+        if _estimate_tokens(text) <= max_chunk_tokens:
+            return [text]
+
+        lines = text.split("\n")
+        pieces: list[str] = []
+        current_buf: list[str] = []
+
+        for line in lines:
+            candidate = "\n".join(current_buf + [line])
+            if current_buf and _estimate_tokens(candidate) > max_chunk_tokens:
+                # Flush the buffer we've accumulated so far
+                pieces.append("\n".join(current_buf).strip())
+                current_buf = []
+
+            # A single line might itself exceed the limit
+            if _estimate_tokens(line) > max_chunk_tokens:
+                # Flush anything in the buffer first
+                if current_buf:
+                    pieces.append("\n".join(current_buf).strip())
+                    current_buf = []
+                # Split this massive line by words
+                words = line.split()
+                word_buf: list[str] = []
+                for word in words:
+                    if word_buf and _estimate_tokens(" ".join(word_buf + [word])) > max_chunk_tokens:
+                        pieces.append(" ".join(word_buf).strip())
+                        word_buf = []
+                    word_buf.append(word)
+                if word_buf:
+                    current_buf = [" ".join(word_buf)]
+            else:
+                current_buf.append(line)
+
+        if current_buf:
+            pieces.append("\n".join(current_buf).strip())
+
+        return [p for p in pieces if p.strip()]
+
+    def _flush(ctype: ChunkType, h_path: Optional[str]) -> None:
+        """
+        Materialise *current_lines* into one or more chunk dicts and
+        reset the buffer.  If the assembled text exceeds max_chunk_tokens
+        it is automatically split into multiple safe-sized chunks.
+        """
+        nonlocal current_lines
+        text = "\n".join(current_lines).strip()
+        if not text:
+            current_lines = []
+            return
+
+        for piece in _split_text_into_safe_pieces(text):
+            _emit_single(piece, ctype, h_path)
+
         current_lines = []
 
     for element in elements:
