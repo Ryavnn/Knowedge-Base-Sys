@@ -1,11 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Search, ChevronDown, Package } from 'lucide-react';
+import { Search, ChevronDown, Package, Menu, X } from 'lucide-react';
 import productServices from '../../services/productServices';
 
 const PublicNavbar = () => {
   const [products, setProducts] = useState([]);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const location = useLocation();
+
+  useEffect(() => {
+    setIsMobileMenuOpen(false);
+  }, [location]);
 
   useEffect(() => {
     const fetchProducts = async () => {
@@ -78,10 +83,43 @@ const PublicNavbar = () => {
         <Link to="/changelog" className={`font-semibold text-sm transition-colors py-6 ${isActive('/changelog') ? 'text-gray-900 border-b-2 border-gray-900' : 'text-gray-600 hover:text-gray-900'}`}>Changelog</Link>
       </div>
 
-      <div className="flex items-center gap-6">
+      <div className="flex items-center gap-4 md:gap-6">
         <Search size={20} className="text-gray-500 cursor-pointer hover:text-gray-900 transition-colors hidden md:block" />
-        <Link to="/login" className="bg-red-700 text-white px-5 py-2 rounded-md font-medium no-underline hover:bg-red-800 transition-colors">Log in</Link>
+        <Link to="/login" className="bg-red-700 text-white px-4 py-2 text-sm md:text-base md:px-5 rounded-md font-medium no-underline hover:bg-red-800 transition-colors">Log in</Link>
+        <button 
+          className="md:hidden flex items-center text-gray-600 hover:text-gray-900 focus:outline-none"
+          onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+          aria-label="Toggle menu"
+        >
+          {isMobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
+        </button>
       </div>
+
+      {/* Mobile Menu */}
+      {isMobileMenuOpen && (
+        <div className="absolute top-[100%] left-0 w-full bg-white shadow-lg border-b border-gray-200 z-40 md:hidden">
+          <div className="flex flex-col px-6 py-6 space-y-5">
+            <div className="flex flex-col space-y-3">
+              <span className="font-semibold text-sm text-gray-900 uppercase tracking-wider">Products</span>
+              <div className="pl-2 flex flex-col space-y-3 border-l-2 border-gray-100 ml-1">
+                {products.length > 0 ? (
+                  products.slice(0, 6).map(prod => (
+                    <Link key={prod.id} to={`/viewer-page?product=${prod.id}`} className="flex items-center gap-2 text-[15px] text-gray-600 hover:text-red-700 no-underline transition-colors">
+                      <Package size={16} />
+                      {prod.name}
+                    </Link>
+                  ))
+                ) : (
+                  <span className="text-sm text-gray-500">Loading products...</span>
+                )}
+              </div>
+            </div>
+            <Link to="/viewer-page" className="font-semibold text-[15px] text-gray-800 hover:text-gray-900 no-underline">Documentation</Link>
+            <Link to="/support" className="font-semibold text-[15px] text-gray-800 hover:text-gray-900 no-underline">Support</Link>
+            <Link to="/changelog" className="font-semibold text-[15px] text-gray-800 hover:text-gray-900 no-underline">Changelog</Link>
+          </div>
+        </div>
+      )}
     </nav>
   );
 };

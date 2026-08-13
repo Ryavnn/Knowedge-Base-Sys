@@ -118,7 +118,7 @@ const SupportPage = () => {
         </div>
 
         {/* Bottom Section */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 mt-12">
+        <div className="grid  mt-12">
           {/* Main Form */}
           <div className="lg:col-span-8 bg-white rounded-2xl border border-gray-200 p-8 shadow-sm">
             <h2 className="text-2xl font-bold mb-2 text-gray-900">Report a Persistent Issue</h2>
@@ -198,97 +198,6 @@ const SupportPage = () => {
                 </button>
               </div>
             </form>
-          </div>
-
-          {/* Sidebar */}
-          <div className="lg:col-span-4 space-y-8">
-            {/* Request Preview */}
-            <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-sm">
-              <div className="bg-gray-50 px-6 py-4 border-b border-gray-200 flex justify-between items-center">
-                <span className="font-bold text-[13px] text-gray-900 uppercase tracking-wider">Recent Request Preview</span>
-                <span className="text-[11px] text-gray-500 font-mono tracking-wide">#KMS-2026-014B2</span>
-              </div>
-              <div className="p-6">
-                <h4 className="font-bold text-[15px] text-gray-900 mb-3">API Timeout during sync</h4>
-                <div className="flex gap-2 mb-8">
-                  <span className="bg-gray-100 text-gray-700 text-[10px] px-2.5 py-1 rounded-full font-bold uppercase tracking-wider">Under Investigation</span>
-                  <span className="bg-indigo-50 text-indigo-700 text-[10px] px-2.5 py-1 rounded-full font-bold uppercase tracking-wider">Medium Priority</span>
-                </div>
-                
-                <div className="relative pl-7 space-y-8">
-                  {/* Vertical Line */}
-                  <div className="absolute left-[11px] top-2 bottom-2 w-px bg-gray-200 z-0"></div>
-                  
-                  {/* Step 1 */}
-                  <div className="relative z-10 flex gap-4">
-                    <div className="bg-red-700 text-white w-6 h-6 rounded-full flex items-center justify-center shrink-0 mt-0.5">
-                      <CheckCircle2 size={14} />
-                    </div>
-                    <div>
-                      <h5 className="text-[13px] font-bold text-gray-900">Submitted</h5>
-                      <p className="text-[11px] text-gray-500 mt-1">Oct 24, 09:15 AM</p>
-                    </div>
-                  </div>
-                  
-                  {/* Step 2 */}
-                  <div className="relative z-10 flex gap-4">
-                    <div className="bg-white border-2 border-red-700 text-red-700 w-6 h-6 rounded-full flex items-center justify-center shrink-0 mt-0.5">
-                      <Search size={12} strokeWidth={3} />
-                    </div>
-                    <div>
-                      <h5 className="text-[13px] font-bold text-gray-900">Under Investigation</h5>
-                      <p className="text-[11px] text-gray-500 mt-1">Assigned to Tech Support</p>
-                    </div>
-                  </div>
-                  
-                  {/* Step 3 */}
-                  <div className="relative z-10 flex gap-4 opacity-40">
-                    <div className="bg-white border-2 border-gray-300 w-6 h-6 rounded-full flex items-center justify-center shrink-0 mt-0.5">
-                    </div>
-                    <div>
-                      <h5 className="text-[13px] font-bold text-gray-900">Resolution</h5>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div className="border-t border-gray-100 p-4 text-center bg-gray-50 hover:bg-gray-100 transition-colors">
-                <button className="text-[13px] text-red-700 font-bold hover:underline">View all requests</button>
-              </div>
-            </div>
-
-            {/* SLAs */}
-            <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-sm">
-              <div className="p-6 border-b border-gray-100 flex items-center gap-2">
-                <Activity size={18} className="text-gray-500" />
-                <h4 className="font-bold text-[15px] text-gray-900">How Support Works (SLAs)</h4>
-              </div>
-              <div className="p-6 space-y-4">
-                <div className="border border-gray-200 rounded-xl p-4 bg-gray-50 hover:border-gray-300 transition-colors">
-                  <div className="flex justify-between items-center mb-1.5">
-                    <span className="text-[13px] font-bold text-gray-900">Level 1: General</span>
-                    <span className="text-[10px] bg-white border border-gray-200 px-2 py-0.5 rounded text-gray-600 font-mono">≤ 4h</span>
-                  </div>
-                  <p className="text-xs text-gray-500 leading-relaxed">Basic troubleshooting, password resets, access issues.</p>
-                </div>
-                
-                <div className="border border-gray-200 rounded-xl p-4 bg-gray-50 hover:border-gray-300 transition-colors">
-                  <div className="flex justify-between items-center mb-1.5">
-                    <span className="text-[13px] font-bold text-gray-900">Level 2: Technical</span>
-                    <span className="text-[10px] bg-white border border-gray-200 px-2 py-0.5 rounded text-gray-600 font-mono">≤ 8h</span>
-                  </div>
-                  <p className="text-xs text-gray-500 leading-relaxed">System errors, complex configurations, data anomalies.</p>
-                </div>
-                
-                <div className="border border-gray-200 rounded-xl p-4 bg-gray-50 hover:border-gray-300 transition-colors">
-                  <div className="flex justify-between items-center mb-1.5">
-                    <span className="text-[13px] font-bold text-gray-900">Level 3: Engineering</span>
-                    <span className="text-[10px] bg-white border border-gray-200 px-2 py-0.5 rounded text-gray-600 font-mono">≤ 24h</span>
-                  </div>
-                  <p className="text-xs text-gray-500 leading-relaxed">Bug fixes, deep integrations, database interventions.</p>
-                </div>
-              </div>
-            </div>
-            
           </div>
         </div>
       </main>
