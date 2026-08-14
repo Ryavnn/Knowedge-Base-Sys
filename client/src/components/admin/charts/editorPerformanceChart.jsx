@@ -16,6 +16,7 @@ import {
   TrendingUp,
   AlertCircle,
   UserCheck,
+  RefreshCw,
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getMetricsEditors } from "@/services/feedbackServices";
