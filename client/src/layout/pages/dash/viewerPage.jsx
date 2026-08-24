@@ -4,6 +4,7 @@ import { SidebarProvider, SidebarInset, SidebarTrigger } from "@/components/ui/s
 import { Separator } from "@/components/ui/separator";
 import Navbar from "@/layout/ui/navbar";
 import ArticleDisplay from "@/layout/ui/article-display";
+import DocumentationHome from "@/layout/ui/DocumentationHome";
 import DynamicBreadcrumb from "@/components/ui/DynamicBreadcrumb";
 import { useSearchParams } from "react-router-dom";
 import { Home } from "lucide-react";
@@ -67,29 +68,25 @@ const ViewerPage = () => {
 
   const [searchParams, setSearchParams] = useSearchParams();
 
-  // Auto-route to default article if no slug is provided
   useEffect(() => {
-    if (!searchParams.get("slug") && articles.length > 0) {
-      let targetArticle = articles[0];
-      
+    if (!searchParams.get("slug")) {
       const targetProduct = searchParams.get("product");
       const targetCategory = searchParams.get("category");
       
-      if (targetCategory) {
-         const catArticle = articles.find(a => a.category_id === targetCategory);
-         if (catArticle) targetArticle = catArticle;
-      } else if (targetProduct) {
-         const prodArticle = articles.find(a => a.product_id === targetProduct);
-         if (prodArticle) targetArticle = prodArticle;
-      } else {
-         // If no specific product/category is requested, look for a "Home" article first
-         const homeArticle = articles.find(a => a.slug === 'home' || a.title.toLowerCase() === 'home');
-         if (homeArticle) {
-             targetArticle = homeArticle;
-         }
+      let targetArticle = null;
+      if (articles.length > 0) {
+        if (targetCategory) {
+           targetArticle = articles.find(a => a.category_id === targetCategory);
+        } else if (targetProduct) {
+           targetArticle = articles.find(a => a.product_id === targetProduct);
+        } 
       }
 
-      setSearchParams({ slug: targetArticle.slug }, { replace: true });
+      if (targetArticle) {
+        setSearchParams({ slug: targetArticle.slug }, { replace: true });
+      } else if (!targetCategory && !targetProduct) {
+        setSearchParams({ slug: 'home' }, { replace: true });
+      }
     }
   }, [articles, searchParams, setSearchParams]);
 
@@ -97,7 +94,12 @@ const ViewerPage = () => {
 
   // Calculate custom breadcrumbs
   let customCrumbs = null;
-  if (currentSlug && articles.length > 0) {
+  if (currentSlug === 'home') {
+    customCrumbs = [
+      { label: "", icon: <Home className="size-4" />, href: "/", isLast: false },
+      { label: "Knowledge Base", isLast: true }
+    ];
+  } else if (currentSlug && articles.length > 0) {
     const currentArticle = articles.find(a => a.slug === currentSlug);
     if (currentArticle) {
       const currentCategory = categories.find(c => c.id === currentArticle.category_id);
@@ -140,7 +142,11 @@ const ViewerPage = () => {
             <DynamicBreadcrumb customCrumbs={customCrumbs} />
           </header>
           <div className="flex w-full">
-            <ArticleDisplay />
+            {currentSlug === 'home' ? (
+              <DocumentationHome products={products} articles={articles} />
+            ) : (
+              <ArticleDisplay />
+            )}
           </div>
         </SidebarInset>
       </SidebarProvider>

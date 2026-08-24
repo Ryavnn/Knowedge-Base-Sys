@@ -17,7 +17,7 @@ import { Collapsible, CollapsibleTrigger, CollapsibleContent } from "@/component
 import { Link, useNavigate, useSearchParams, useLocation } from "react-router-dom";
 import { useAuth } from "../../hooks/authContext";
 import { Separator } from "@/components/ui/separator";
-import { Settings, LogOut, Activity, ChevronDown, ChevronRight, Home } from "lucide-react";
+import { Settings, LogOut, Activity, ChevronDown, ChevronRight, Home, FileText } from "lucide-react";
 
 const AppSidebar = ({ data, categories = [], articles = [], products = [], selectedProduct, onSelectProduct }) => {
   const { logout, user } = useAuth();
@@ -37,11 +37,7 @@ const AppSidebar = ({ data, categories = [], articles = [], products = [], selec
   };
 
   const handleHomeClick = () => {
-    if (articles.length > 0) {
-      navigate(`?slug=${articles[0].slug}`);
-    } else {
-      navigate("?");
-    }
+    navigate("?slug=home");
   };
 
   return (
