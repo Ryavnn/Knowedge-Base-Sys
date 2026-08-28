@@ -108,16 +108,7 @@ const Login = () => {
               )}
               
               <label className="flex flex-col gap-1 text-sm font-medium text-gray-700">
-                <div className="flex justify-between items-center">
-                  <span>Password</span>
-                  <button 
-                    type="button" 
-                    onClick={() => setView("forgot")}
-                    className="text-xs text-blue-600 hover:underline font-normal"
-                  >
-                    Forgot password?
-                  </button>
-                </div>
+                Password
                 <div className="relative">
                   <input
                     {...register("password", {
@@ -143,6 +134,15 @@ const Login = () => {
               {errors.password && (
                 <div className="text-red-500 text-xs">{errors.password.message}</div>
               )}
+              <div className="flex justify-end">
+                <button 
+                  type="button" 
+                  onClick={() => setView("forgot")}
+                  className="text-xs text-blue-600 hover:underline font-normal"
+                >
+                  Forgot password?
+                </button>
+              </div>
 
               {errors.root && (
                 <div className="bg-red-50 text-red-600 text-sm p-3 rounded-md border border-red-100 font-medium text-center">

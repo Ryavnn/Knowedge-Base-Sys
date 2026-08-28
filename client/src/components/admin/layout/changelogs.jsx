@@ -111,7 +111,7 @@ const ChangelogsAdmin = () => {
   return (
     <div className="p-8">
       <div className="flex justify-between items-center mb-6">
-        <h1 className="text-3xl font-bold text-gray-900">Releases (Changelog)</h1>
+        <h1 className="text-3xl font-bold text-foreground">Releases (Changelog)</h1>
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogTrigger asChild>
             <Button onClick={() => handleOpenDialog()} className="bg-red-700 hover:bg-red-800 text-white flex items-center gap-2">
@@ -171,7 +171,7 @@ const ChangelogsAdmin = () => {
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="space-y-2">
-                  <label className="text-sm font-medium">Improvements <span className="text-xs text-gray-500">(1 per line)</span></label>
+                  <label className="text-sm font-medium">Improvements <span className="text-xs text-muted-foreground">(1 per line)</span></label>
                   <Textarea 
                     value={formData.improvements} 
                     onChange={e => setFormData({...formData, improvements: e.target.value})} 
@@ -179,7 +179,7 @@ const ChangelogsAdmin = () => {
                   />
                 </div>
                 <div className="space-y-2">
-                  <label className="text-sm font-medium">Fixes <span className="text-xs text-gray-500">(1 per line)</span></label>
+                  <label className="text-sm font-medium">Fixes <span className="text-xs text-muted-foreground">(1 per line)</span></label>
                   <Textarea 
                     value={formData.fixes} 
                     onChange={e => setFormData({...formData, fixes: e.target.value})} 
@@ -187,7 +187,7 @@ const ChangelogsAdmin = () => {
                   />
                 </div>
                 <div className="space-y-2">
-                  <label className="text-sm font-medium">Patches <span className="text-xs text-gray-500">(1 per line)</span></label>
+                  <label className="text-sm font-medium">Patches <span className="text-xs text-muted-foreground">(1 per line)</span></label>
                   <Textarea 
                     value={formData.breaking_changes} 
                     onChange={e => setFormData({...formData, breaking_changes: e.target.value})} 
@@ -207,7 +207,7 @@ const ChangelogsAdmin = () => {
         </Dialog>
       </div>
 
-      <div className="bg-white border rounded-lg overflow-hidden">
+      <div className="bg-card border rounded-lg overflow-hidden">
         <Table>
           <TableHeader>
             <TableRow>
@@ -221,24 +221,24 @@ const ChangelogsAdmin = () => {
           <TableBody>
             {loading ? (
               <TableRow>
-                <TableCell colSpan={5} className="text-center py-8 text-gray-500">Loading...</TableCell>
+                <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">Loading...</TableCell>
               </TableRow>
             ) : changelogs.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={5} className="text-center py-8 text-gray-500">No releases found</TableCell>
+                <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">No releases found</TableCell>
               </TableRow>
             ) : (
               changelogs.map((log) => {
                 const p = products.find(prod => prod.id === log.product_id);
                 return (
                   <TableRow key={log.id}>
-                    <TableCell className="font-medium text-gray-600">{p ? p.name : 'Unknown'}</TableCell>
+                    <TableCell className="font-medium text-muted-foreground">{p ? p.name : 'Unknown'}</TableCell>
                     <TableCell className="font-mono font-semibold">{log.version}</TableCell>
                     <TableCell>{log.title}</TableCell>
                     <TableCell>{new Date(log.published_at).toLocaleDateString()}</TableCell>
                     <TableCell className="text-right">
                       <Button variant="ghost" size="icon" onClick={() => handleOpenDialog(log)}>
-                        <Edit size={16} className="text-gray-500" />
+                        <Edit size={16} className="text-muted-foreground" />
                       </Button>
                       <Button variant="ghost" size="icon" onClick={() => handleDelete(log.id)}>
                         <Trash2 size={16} className="text-red-500" />

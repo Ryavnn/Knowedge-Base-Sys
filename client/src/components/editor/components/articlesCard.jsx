@@ -1,4 +1,4 @@
-import { ImageIcon, Clock } from "lucide-react";
+import { FileText, Clock } from "lucide-react";
 import { Button } from "../../ui/button";
 import { useNavigate } from "react-router-dom";
 
@@ -64,7 +64,7 @@ const ArticlesCard = ({ data, onArticleClick }) => {
                 />
               ) : (
                 <div className="w-full h-full rounded-md bg-gray-300 flex items-center justify-center">
-                  <ImageIcon className="text-gray-400" size={48} />
+                  <FileText className="text-gray-400" size={48} />
                 </div>
               )}
 

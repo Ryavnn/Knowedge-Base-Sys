@@ -64,17 +64,15 @@ const AppSidebar = ({ data, categories = [], articles = [], products = [], selec
                     return (
                       <SidebarMenuItem key={subItem.url} className="list-none">
                         <SidebarMenuButton 
-                          asChild 
+                          render={<Link to={subItem.url} />}
                           isActive={currentPath === subItem.url || (currentPath.startsWith(subItem.url) && subItem.url !== '/')} 
                           tooltip={subItem.title} 
                           className="hover:bg-secondary/80 rounded-md transition-colors"
                         >
-                          <Link to={subItem.url} className="flex items-center gap-3">
                             <ItemIcon className="size-4 shrink-0 text-muted-foreground" />
                             <span className="truncate font-medium text-sm">
                               {subItem.title}
                             </span>
-                          </Link>
                         </SidebarMenuButton>
                       </SidebarMenuItem>
                     );
@@ -165,11 +163,9 @@ const AppSidebar = ({ data, categories = [], articles = [], products = [], selec
         <SidebarFooter className="p-3">
           <SidebarMenu className="list-none">
             <SidebarMenuItem>
-              <SidebarMenuButton asChild isActive={currentPath.startsWith('/settings')} tooltip="Settings" className="rounded-md">
-                <Link to="/settings" className="w-full flex items-center gap-3">
+              <SidebarMenuButton render={<Link to="/settings" />} isActive={currentPath.startsWith('/settings')} tooltip="Settings" className="rounded-md">
                   <Settings className="size-4 shrink-0 text-muted-foreground" />
                   <span className="font-medium text-sm">Settings</span>
-                </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
 
@@ -191,10 +187,8 @@ const AppSidebar = ({ data, categories = [], articles = [], products = [], selec
         <SidebarFooter className="p-3">
           <SidebarMenu className="list-none">
             <SidebarMenuItem>
-              <SidebarMenuButton asChild tooltip="Log in" className="rounded-md bg-primary text-primary-foreground hover:bg-primary/90 transition-colors">
-                <Link to="/login" className="w-full flex items-center justify-center gap-2">
+              <SidebarMenuButton render={<Link to="/login" />} tooltip="Log in" className="rounded-md bg-primary text-primary-foreground hover:bg-primary/90 transition-colors justify-center">
                   <span className="font-medium text-sm">Log in</span>
-                </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
           </SidebarMenu>

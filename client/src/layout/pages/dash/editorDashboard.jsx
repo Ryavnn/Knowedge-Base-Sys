@@ -11,7 +11,6 @@ import {
   LayoutDashboard,
   FilePlus,
   FileText,
-  Clock,
   Send,
   Globe,
 } from "lucide-react";
@@ -35,11 +34,6 @@ const editorSidebardata = [
         title: "Drafts",
         url: "/editor-dash/drafts",
         icon: FileText,
-      },
-      {
-        title: "Pending Reviews",
-        url: "/editor-dash/reviews",
-        icon: Clock,
       },
       {
         title: "Submissions",

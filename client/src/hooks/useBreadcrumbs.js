@@ -10,7 +10,7 @@ const SEGMENT_LABELS = {
   "viewer-page": "Knowledge Base",
   "articles": "Articles",
   "drafts": "Drafts",
-  "reviews": "Pending Reviews",
+
   "submissions": "Submissions",
   "create-article": "Create Article",
   "edit-article": "Edit Article",

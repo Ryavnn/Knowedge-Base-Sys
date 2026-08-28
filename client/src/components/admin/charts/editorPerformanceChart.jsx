@@ -148,7 +148,7 @@ const EditorPerformanceChart = () => {
   const metricLabel = METRICS.find((m) => m.key === metric)?.label ?? metric;
 
   return (
-    <div className="bg-card text-card-foreground border border-border rounded-xl p-5 shadow-sm flex flex-col h-full w-full">
+    <div className="bg-card text-card-foreground border border-border rounded-xl p-5 shadow-sm flex flex-col w-full">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-5">
         <div>

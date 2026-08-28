@@ -15,7 +15,7 @@ import CreateArticle from './components/editor/createArticle'
 import EditArticle from './components/editor/editArticle'
 import ArticleReviews from './components/editor/articleReviews'
 import Drafts from './components/editor/drafts'
-import Submisions from './components/editor/submisions'
+
 import Articles from './components/editor/articles'
 import EditorOverview from './components/editor/editorOverview'
 import Settings from './layout/pages/dash/settings'
@@ -87,7 +87,7 @@ function App() {
               <Route path="edit-article" element={<EditArticle />} />
               <Route path="reviews" element={<ArticleReviews />} />
               <Route path="drafts" element={<Drafts />} />
-              <Route path="submissions" element={<Submisions />} />
+              <Route path="submissions" element={<ArticleReviews />} />
               <Route path="articles" element={<Articles />} />
             </Route>
             <Route
